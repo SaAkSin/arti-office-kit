@@ -649,7 +649,7 @@ begin
 end;
 
 begin
-  Root := ExtractFileDir(ExpandFileName(ParamStr(1))) + '/files';
+  Root := ExtractFileDir(ExpandFileName(ParamStr(1)));
   OutFolder := ParamStr(3);
   RunGolden(ParamStr(1));
   TestNew;

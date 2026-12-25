@@ -1076,7 +1076,7 @@ begin
   Plain := DefaultFormatSettings;
   Plain.DecimalSeparator := '.';
   Plain.ThousandSeparator := #0;
-  Root := ExtractFileDir(ExpandFileName(ParamStr(1))) + '/files';
+  Root := ExtractFileDir(ExpandFileName(ParamStr(1)));
   OutFolder := ParamStr(2);
   Metrics := TRoughMetrics.Create;
   RunGolden(ParamStr(1));
