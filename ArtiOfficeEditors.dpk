@@ -1,0 +1,42 @@
+package ArtiOfficeEditors;
+
+{$DESCRIPTION 'Arti Office editors as components'}
+
+requires
+  rtl,
+  vcl,
+  designide,
+  ArtiOfficePackage;
+
+contains
+  Office.Prompt in 'editors/Office.Prompt.pas',
+  Office.Chrome in 'editors/Office.Chrome.pas',
+  Office.Editor in 'editors/Office.Editor.pas',
+  Office.Panels in 'editors/Office.Panels.pas',
+  Office.Fields in 'editors/Office.Fields.pas',
+  Office.TablePicker in 'editors/Office.TablePicker.pas',
+  Office.PdfPrint in 'editors/Office.PdfPrint.pas',
+  Office.TextEditor in 'editors/Office.TextEditor.pas',
+  Office.MindMapEditor in 'editors/Office.MindMapEditor.pas',
+  Office.MarkdownEditor in 'editors/Office.MarkdownEditor.pas',
+  Office.DiagramEditor in 'editors/Office.DiagramEditor.pas',
+  Office.BoardEditor in 'editors/Office.BoardEditor.pas',
+  Office.ImageEditor in 'editors/Office.ImageEditor.pas',
+  Office.HtmlEditor in 'editors/Office.HtmlEditor.pas',
+  Office.SheetEditor in 'editors/Office.SheetEditor.pas',
+  Office.WordEditor in 'editors/Office.WordEditor.pas',
+  Office.HwpEditor in 'editors/Office.HwpEditor.pas',
+  Office.PdfEditor in 'editors/Office.PdfEditor.pas',
+  Office.EpubEditor in 'editors/Office.EpubEditor.pas',
+  Office.SlideEditor in 'editors/Office.SlideEditor.pas',
+  Office.Desk in 'editors/Office.Desk.pas',
+  Office.Tabs in 'editors/Office.Tabs.pas',
+  Office.Home in 'editors/Office.Home.pas',
+  Office.Ai.Files in 'editors/Office.Ai.Files.pas',
+  Office.Ai.Talk in 'editors/Office.Ai.Talk.pas',
+  Office.Ai.Panel in 'editors/Office.Ai.Panel.pas',
+  Office.Ai.JobWindow in 'editors/Office.Ai.JobWindow.pas',
+  Office.Assistant in 'editors/Office.Assistant.pas',
+  Office.EditorsReg in 'editors/Office.EditorsReg.pas';
+
+end.

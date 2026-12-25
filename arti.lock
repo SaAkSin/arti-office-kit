@@ -1,0 +1,13 @@
+{
+  "format" : 1,
+  "dependencies" : "saaksin/arti-cef 158.0.7",
+  "packages" : [
+    {
+      "name" : "saaksin/arti-cef",
+      "version" : "158.0.7",
+      "git" : "https://github.com/saaksin/arti-cef.git",
+      "commit" : "c9eeb27bba52338e880f356f65b36c8a305b1cd0",
+      "hash" : "sha256:b8f3c9c8d1c0924262031f64c1db5c4acb47070bfad2a4e7a284b9fdb94ee4ec"
+    }
+  ]
+}

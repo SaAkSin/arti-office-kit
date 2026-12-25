@@ -1,0 +1,269 @@
+Arti Office Kit
+
+The engines and editors of Arti Office (https://github.com/SaAkSin/arti-office), written in
+Pascal after IeumOffice, which is a modified version of GenOffice. Paths that begin with apps/,
+packages/ or vendor/ are those of that repository. The opening notice of GenOffice:
+
+GenOffice
+Copyright 2026 Mainfunc, Inc.
+
+This product includes software developed at Mainfunc, Inc.
+
+IeumOffice modifications
+
+IeumOffice (https://github.com/pblsketch/ieumoffice) is a modified version of
+GenOffice (https://github.com/genspark-ai/genoffice), the work this file's
+notice of GenOffice above refers to. Files of the original work have been changed, added
+and removed by the IeumOffice contributors; the repository history records
+each change. The modifications are licensed under the Apache License, Version
+2.0, like the original work.
+
+IeumOffice is not affiliated with, sponsored by or endorsed by Mainfunc, Inc.
+The names GenOffice and Genspark and their logos belong to their owners and
+are used here only to identify the original work.
+
+Image filters
+
+The brightness and contrast, hue and saturation, mosaic, sepia and sharpen
+filters in packages/image-engine/rust/src/filters.rs follow the arithmetic of
+ImageFilters.js (https://github.com/arahaya/ImageFilters.js), and
+packages/image-engine/rust/tests/golden.json records results of that library.
+ImageFilters.js is distributed under the MIT License:
+
+  Copyright (c) 2011 ARAKI Hayato
+
+  Permission is hereby granted, free of charge, to any person obtaining
+  a copy of this software and associated documentation files (the
+  "Software"), to deal in the Software without restriction, including
+  without limitation the rights to use, copy, modify, merge, publish,
+  distribute, sublicense, and/or sell copies of the Software, and to
+  permit persons to whom the Software is furnished to do so, subject to
+  the following conditions:
+
+  The above copyright notice and this permission notice shall be
+  included in all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+  EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+  MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+  NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+  LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+  OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+  WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Face detection model
+
+packages/image-engine/rust/model/face_detection_yunet_2023mar.onnx is YuNet
+(https://github.com/ShiqiYu/libfacedetection.train), unchanged from OpenCV Zoo
+(https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet),
+SHA-256 8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4. It was
+trained on the WIDER FACE dataset, which is not part of this project. The model
+is distributed under the MIT License:
+
+  Copyright (c) 2020 Shiqi Yu <shiqi.yu@gmail.com>
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+
+Icons
+
+The icons in src/Office.Ui.pas are those of the editors of IeumOffice, some of which come from
+the Lucide icon set (https://lucide.dev), distributed under the ISC License, Copyright (c) Lucide
+Icons and Contributors. Some icons of Lucide are derived from the Feather project and are
+distributed under the MIT License, Copyright (c) 2013-present Cole Bemis. The full texts are at
+https://github.com/lucide-icons/lucide/blob/main/LICENSE.
+
+Hangul (HWP) document format
+
+The HWP/HWPX editor is built on rhwp (https://github.com/edwardkim/rhwp,
+MIT License). As required by Hancom Inc. for software developed with its
+published HWP format document:
+
+본 제품은 한글과컴퓨터의 한글 문서 파일(.hwp) 공개 문서를 참고하여
+개발하였습니다.
+
+(This product was developed with reference to Hancom's published document on
+the Hangul document file format (.hwp).)
+
+HWP documents
+
+The units src/Office.Hwp.*.pas and Office.HwpView.pas are
+written in Pascal after rhwp: how the records and the XML of a document are
+read, the rules by which lines and pages are filled, the measured widths of
+typefaces (Office.Hwp.FontTable.pas), and the words and signs of formulas
+(Office.Hwp.Equation.pas). Office.Hwp.Blank.pas holds an empty document that
+rhwp made, and tests/golden-hwp.jsonl records its results. The license
+of rhwp:
+
+Copyright (c) 2025-2026 Edward Kim
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+draw.io drawing rules
+
+src/Office.Drawio.Style.pas, Office.Drawio.Layout.pas,
+Office.Drawio.Shapes.pas and Office.Drawio.Text.pas are rewritten in Pascal
+after the style sheet, perimeters, edge routing, shapes, markers and label
+placement of draw.io and mxGraph (https://github.com/jgraph/drawio, licensed
+under the Apache License, Version 2.0, Copyright (c) 2006-2025 JGraph Holdings
+Ltd and draw.io AG). editors/Office.DiagramEditor.pas uses the
+styles of its shape palette, and tests/golden-drawing.jsonl records
+results of that program. The version of the program is in
+vendor/drawio/drawio.json. No icons or logos of draw.io are used.
+
+PDF tables
+
+src/Office.Pdf.Tables.pas holds, in a packed form made by
+scripts/pdf-tables.py, the CMap resources and the glyph list of Adobe
+(https://github.com/adobe-type-tools/cmap-resources and
+https://github.com/adobe-type-tools/agl-aglfn, BSD-3-Clause):
+
+Copyright 1990-2009 Adobe Systems Incorporated.
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or
+without modification, are permitted provided that the
+following conditions are met:
+
+Redistributions of source code must retain the above
+copyright notice, this list of conditions and the following
+disclaimer.
+
+Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following
+disclaimer in the documentation and/or other materials
+provided with the distribution.
+
+Neither the name of Adobe Systems Incorporated nor the names
+of its contributors may be used to endorse or promote
+products derived from this software without specific prior
+written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND
+CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES,
+INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+and the widths of the letters in the Adobe Core 14 AFM files (Copyright (c)
+1985, 1987, 1989, 1990, 1991, 1992, 1993, 1997 Adobe Systems Incorporated. All
+Rights Reserved.). Only the widths, heights and names were taken from them:
+
+This file and the 14 PostScript(R) AFM files it accompanies may be used,
+copied, and distributed for any purpose and without charge, with or without
+modification, provided that all copyright notices are retained; that the AFM
+files are not distributed without this file; that all modifications to this
+file or any of the AFM files are prominently noted in the modified file(s);
+and that this paragraph is not modified. Adobe Systems has no responsibility
+or obligation to support the use of the AFM files.
+
+The tables were read from the packages pdfminer.six (MIT), fonttools (MIT),
+pypdf (BSD-3-Clause) and pikepdf (MPL-2.0). None of their code is in this
+program.
+
+Image rules
+
+src/Office.Image.Filters.pas follows the same arithmetic of
+ImageFilters.js as packages/image-engine (see "Image filters" above).
+Office.Image.FaceModel.pas holds the YuNet model in Base64 (see above for its
+license). Office.Image.Webp.pas is written in Pascal after the crate image-webp
+0.2.5 (https://github.com/image-rs/image-webp, MIT or Apache-2.0).
+
+HTML parser
+
+src/Office.Html.Parser.pas is written in Pascal after parse5
+8.0.1 (https://github.com/inikulin/parse5), distributed under the MIT License:
+
+  Copyright (c) 2013-2019 Ivan Nikulin (ifaaan@gmail.com, https://github.com/inikulin)
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+  THE SOFTWARE.
+
+CEF4Delphi and the Chromium Embedded Framework
+
+Programs that show the preview of HTML contain CEF4Delphi
+(https://github.com/salvadordf/CEF4Delphi), Copyright (c) 2026 Salvador Diaz
+Fau, as changed for Arti Studio in https://github.com/SaAkSin/arti-cef.
+arti.lock names the version, whose source is in that repository.
+CEF4Delphi is based on DCEF3 by Henri Gourvest <hgourvest@gmail.com> and on
+fpCEF3 (https://github.com/dliw/fpCEF3), whose licenses apply to it. DCEF3:
+"Usage allowed under the restrictions of the Lesser GNU General Public License
+or alternatively the restrictions of the Mozilla Public License 1.1. Software
+distributed under the License is distributed on an "AS IS" basis, WITHOUT
+WARRANTY OF ANY KIND, either express or implied." fpCEF3: Mozilla Public License
+2.0 (https://www.mozilla.org/MPL/2.0/).
+
+It also includes the Chromium Embedded Framework
+(https://github.com/chromiumembedded/cef, BSD-3-Clause, by Marshall A.
+Greenblatt and others) and Chromium (BSD-3-Clause and others). Their licenses are copied into the application as LICENSE-CEF.txt and
+CREDITS-CEF.html.
+
+Trademarks
+
+IeumOffice is not affiliated with, sponsored by or endorsed by Microsoft
+Corporation, Hancom Inc., Adobe Inc., XMind Ltd., Google LLC, Anthropic or
+OpenAI. "Microsoft", "Windows", "Word", "Excel" and "PowerPoint" are
+trademarks of Microsoft Corporation. "한글" (Hangul), "한컴" (Hancom), "HWP"
+and "HWPX" are registered trademarks of Hancom Inc. "XMind" is a trademark of
+XMind Ltd. "Google Drive" is a trademark of Google LLC. "Claude" is a
+trademark of Anthropic; "Codex" and "ChatGPT" are trademarks of OpenAI. These
+and other product names are used only to say which files IeumOffice opens and
+what it works with. The file-type icons and the AI provider marks in the app
+are original drawings, not those companies' logos.
+
+The Apache License 2.0 grants no rights to the names or logos "IeumOffice",
+"이음오피스" or "GenOffice" (section 6).
