@@ -9,6 +9,8 @@ procedure Register;
 
 implementation
 
+{$R Office.EditorsReg.dcr}
+
 uses
   Classes, Office.TextEditor, Office.MindMapEditor, Office.MarkdownEditor, Office.DiagramEditor,
   Office.BoardEditor, Office.ImageEditor, Office.HtmlEditor, Office.SheetEditor,
