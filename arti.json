@@ -3,14 +3,8 @@
   "description": "Editors for Word, Excel, PowerPoint, HWP, PDF, EPUB, Markdown, HTML, mind maps, diagrams, whiteboards and pictures as components, with their engines and an AI assistant",
   "license": "Apache-2.0",
   "compiler": "3.2.4",
-  "units": [
-    "src",
-    "editors"
-  ],
-  "packages": [
-    "ArtiOfficePackage.dpk",
-    "ArtiOfficeEditors.dpk"
-  ],
+  "units": ["src", "editors"],
+  "packages": ["ArtiOfficePackage.dpk", "ArtiOfficeEditors.dpk"],
   "dependencies": {
     "saaksin/arti-cef": "158.0.7"
   }

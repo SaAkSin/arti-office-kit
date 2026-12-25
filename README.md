@@ -9,7 +9,7 @@
 
 ## 설치
 
-프로젝트 폴더에서 받습니다. 저장소가 비공개인 동안에는 `git`이 GitHub에 로그인되어 있어야 합니다.
+프로젝트 폴더에서 받습니다.
 
 ```sh
 arti add saaksin/arti-office-kit
