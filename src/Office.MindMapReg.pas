@@ -10,6 +10,8 @@ procedure Register;
 
 implementation
 
+{$R Office.MindMapReg.dcr}
+
 uses
   Classes, Office.DiagramView, Office.MarkdownView, Office.MindMapView, Office.SheetView,
   Office.SlideView, Office.WordView, Office.HwpView, Office.PdfView,

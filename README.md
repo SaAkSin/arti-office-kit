@@ -54,6 +54,7 @@ tests/preview-check.sh  # HTML 미리보기만 띄우는 프로그램을 만듭�
 아띠 스튜디오의 소스가 이 저장소와 나란히 있어야 합니다. 다른 곳에 있으면 `ARTI_STUDIO`에 그 폴더를 적습니다. arti-cef를 함께 고칠 때는 `ARTI_CEF`에 그 소스 폴더를 적습니다.
 
 - `tests/golden*.jsonl`은 아띠 오피스의 원본 엔진(TypeScript, Rust)이 낸 답입니다. 파스칼 엔진은 같은 입력에 같은 답을 내야 합니다. 원본이 있는 arti-office의 `studio/golden`에서 다시 만듭니다.
+- 팔레트의 아이콘은 `scripts/icons.mjs`가 그려 `.dcr` 파일로 만듭니다. 컴포넌트를 더하면 여기에도 그림을 더하고 다시 실행합니다(Playwright 필요). 아이콘이 없는 컴포넌트가 있으면 `PaletteTests`가 실패합니다. 색과 그림은 아띠 오피스의 파일 아이콘과 같습니다. 문서만 보이는 컴포넌트는 종이 모양, 메뉴까지 갖춘 편집기는 꽉 찬 네모입니다.
 - `tests/apps`, `tests/packages`, `tests/e2e`, `tests/fixtures`는 검사에 쓰는 문서이고, arti-office에 있는 경로 그대로 두었습니다. 파일의 경로는 100자보다 짧아야 합니다. 꼭 100자이면 패키지 서버가 배포하지 못합니다.
 
 소스의 주석에 나오는 `apps/`와 `packages/`는 arti-office의 폴더입니다. 그 엔진을 고치면 이곳의 파스칼 코드도 함께 고칩니다.
