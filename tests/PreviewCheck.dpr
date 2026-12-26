@@ -1,16 +1,18 @@
 { A window with the preview of HTML alone, to look at on a Mac, or to run by itself:
   PreviewCheck <file.pdf> loads a page, waits for the inspector, prints and says what it saw.
   PreviewCheck quit asks for a page and ends at once.
+  PreviewCheck show asks to quit, as the menu does, while a page covers the screen.
   PreviewCheck <number> ends that many milliseconds after the preview was made.
   PreviewCheck drop frees such a page and its panel, and ends later.
   Not a part of run.sh, because it needs the browser in its bundle; see preview-check.sh. }
 program PreviewCheck;
 
 {$mode delphi}{$H+}
+{$ifdef DARWIN}{$modeswitch objectivec1}{$endif}
 
 uses
-  Classes, SysUtils, Vcl.Controls, Vcl.Forms, Vcl.ExtCtrls, Office.Json, Office.Cef,
-  Office.Html.Inspector, Office.HtmlPreview;
+  {$ifdef DARWIN}CocoaAll,{$endif} Classes, SysUtils, Vcl.Controls, Vcl.Forms, Vcl.ExtCtrls, Office.Json, Office.Cef,
+  Office.Html.Inspector, Office.HtmlPreview, Office.SlideShow;
 
 type
   TWatcher = class(TComponent)
@@ -22,6 +24,8 @@ type
     procedure Got(Sender: TObject; Message_: TJson);
     procedure OpenEarly;
     procedure QuitNow(Sender: TObject);
+    procedure AskToQuit(Sender: TObject);
+    procedure ShowPage;
     procedure Tick(Sender: TObject);
     procedure Printed(Sender: TObject; const FileName: string; Done: Boolean);
     procedure Failed(Sender: TObject; E: Exception);
@@ -48,7 +52,7 @@ end;
 function QuitsEarly: Boolean;
 begin
   Result := (ParamStr(1) = 'quit') or (ParamStr(1) = 'drop') or
-    (StrToIntDef(ParamStr(1), -1) >= 0);
+    (ParamStr(1) = 'show') or (StrToIntDef(ParamStr(1), -1) >= 0);
 end;
 
 procedure TWatcher.Got(Sender: TObject; Message_: TJson);
@@ -93,6 +97,41 @@ begin
   Application.Terminate;
 end;
 
+{ As the item of the menu, which macOS may refuse }
+procedure TWatcher.AskToQuit(Sender: TObject);
+begin
+  Quitter.Enabled := False;
+  Say('end');
+  {$ifdef DARWIN}
+  NSApplication(NSApp).terminate(nil);
+  {$else}
+  Form.Close;
+  {$endif}
+end;
+
+procedure TWatcher.ShowPage;
+var
+  Show: TForm;
+  Preview: THtmlPreview;
+begin
+  Show := TForm.CreateNew(nil);
+  try
+    Show.BorderStyle := bsNone;
+    Show.SetBounds(0, 0, Screen.Width, Screen.Height);
+    Preview := THtmlPreview.Create(Show);
+    Preview.Align := alClient;
+    Preview.Parent := Show;
+    Preview.ShowPage(Page + '</body></html>');
+    Quitter.Interval := 2000;
+    Quitter.OnTimer := AskToQuit;
+    Quitter.Enabled := True;
+    ShowOverScreen(Show);
+    Say('show over');
+  finally
+    Show.Free;
+  end;
+end;
+
 { A page whose browser may still be on its way }
 procedure TWatcher.OpenEarly;
 var
@@ -121,6 +160,8 @@ begin
   Inc(Ticks);
   if (Ticks = 2) and ((ParamStr(1) = 'quit') or (ParamStr(1) = 'drop')) then
     OpenEarly;
+  if (Ticks = 2) and (ParamStr(1) = 'show') then
+    ShowPage;
   if (Ticks = 5) and (ParamStr(1) = 'drop') then
   begin
     Say('end');
