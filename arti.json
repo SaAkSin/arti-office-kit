@@ -2,7 +2,11 @@
   "name": "saaksin/arti-office-kit",
   "description": "Editors for Word, Excel, PowerPoint, HWP, PDF, EPUB, Markdown, HTML, mind maps, diagrams, whiteboards and pictures as components, with their engines and an AI assistant",
   "license": "Apache-2.0",
+  "platforms": ["macos", "linux64"],
   "compiler": "3.2.4",
+  "external": [
+    "HTML 미리보기를 쓰면 크로미엄 파일(scripts/cef.sh로 프로그램에 넣습니다)"
+  ],
   "units": ["src", "editors"],
   "packages": ["ArtiOfficePackage.dpk", "ArtiOfficeEditors.dpk"],
   "dependencies": {
