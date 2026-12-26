@@ -4,7 +4,6 @@
 unit Office.HtmlEditor;
 
 {$mode delphi}{$H+}
-{$ifdef DARWIN}{$modeswitch objectivec1}{$endif}
 
 interface
 
@@ -216,11 +215,9 @@ var
 implementation
 
 uses
-{$ifdef DARWIN}
-  CocoaAll,
-{$endif}
   Math, StrUtils, System.UITypes, Vcl.CodeEditor, Office.Html.Assets, Office.Html.Slides,
-  Office.Html.Templates, Office.Image.Codec, Office.PdfPrint, Office.Prompt;
+  Office.Html.Templates, Office.Image.Codec, Office.PdfPrint, Office.Prompt,
+  Office.SlideShow;
 
 const
   PictureFilter = '이미지|*.png;*.jpg;*.jpeg;*.gif;*.webp;*.svg;*.bmp;*.avif';
@@ -782,24 +779,8 @@ begin
 end;
 
 procedure THtmlShowForm.Run;
-{$ifdef DARWIN}
-var
-  Old: NSApplicationPresentationOptions;
-{$endif}
 begin
-{$ifdef DARWIN}
-  { Without the menu bar and the Dock, as they would lie over the page }
-  Old := NSApplication(NSApp).presentationOptions;
-  NSApplication(NSApp).setPresentationOptions(NSApplicationPresentationHideDock or
-    NSApplicationPresentationHideMenuBar);
-  try
-    ShowModal;
-  finally
-    NSApplication(NSApp).setPresentationOptions(Old);
-  end;
-{$else}
-  ShowModal;
-{$endif}
+  ShowOverScreen(Self);
 end;
 
 { THtmlPage }

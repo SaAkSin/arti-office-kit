@@ -836,7 +836,7 @@ begin
   {$endif}
 end;
 
-{ A turn of the engine without the event loop of the program }
+{ A turn of the engine after the event loop of the program has ended }
 procedure WorkAlone;
 {$ifdef DARWIN}
 var
@@ -853,6 +853,8 @@ begin
 end;
 {$else}
 begin
+  { The X server tells through the event loop that the window of a browser has gone. }
+  Application.ProcessMessages;
   Sleep(2);
   CefWork;
 end;
