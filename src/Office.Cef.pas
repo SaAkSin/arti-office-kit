@@ -542,9 +542,8 @@ begin
   end;
 end;
 
-{ The engine makes a browser some turns after it was asked to. Until then there is nothing to
-  close, so a page that goes before that leaves it to this. Otherwise the browser would stay, and
-  the engine cannot end while there is one. }
+{ A browser whose page could not wait for it. It would stay, and the engine cannot end while there
+  is one. }
 procedure TWeb.Opened(Sender: TObject; const Browser: ICefBrowser);
 begin
   if (FPage = nil) and (Mails <> nil) then
@@ -721,8 +720,11 @@ begin
 end;
 
 procedure TCefPage.CloseBrowser;
+const
+  Patience = 1000;
 var
   I: Integer;
+  Until_: QWord;
 begin
   if Pages <> nil then
     Pages.Remove(Self);
@@ -736,6 +738,16 @@ begin
   if FWeb = nil then
     Exit;
   TWeb(FWeb).FPage := nil;
+  { The engine makes a browser some turns after it was asked to. Until then there is nothing to
+    close, and the control that the browser will be in has to stay. Inside a turn there is no
+    waiting, and TWeb.Opened closes it. }
+  Until_ := GetTickCount64 + Patience;
+  while not FWeb.Initialized and not CefIsWorking and (GetTickCount64 < Until_) do
+  begin
+    Engine.DoMessageLoopWork;
+    if not FWeb.Initialized then
+      Sleep(1);
+  end;
   FWeb.CloseBrowser(True);
   FWeb := nil;
 end;
@@ -848,7 +860,7 @@ begin
   {$endif}
 end;
 
-{ A turn of the engine without the event loop of the program }
+{ A turn of the engine after the event loop of the program has ended }
 procedure WorkAlone;
 {$ifdef DARWIN}
 var
@@ -865,6 +877,8 @@ begin
 end;
 {$else}
 begin
+  { The X server tells through the event loop that the window of a browser has gone. }
+  Application.ProcessMessages;
   Sleep(2);
   CefWork;
 end;
