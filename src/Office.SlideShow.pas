@@ -65,10 +65,13 @@ type
     property Slides: TSlideShow read FShow;
   end;
 
+{ Shows a form over the whole screen until it is left. The program can be quit meanwhile. }
+procedure ShowOverScreen(Form: TForm);
+
 implementation
 
 uses
-  {$ifdef DARWIN}CocoaAll, {$endif}Math, System.UITypes, Office.Ui, Office.Slide.Theme,
+  {$ifdef DARWIN}CocoaAll, uCEFArtiVcl, {$endif}Math, System.UITypes, Office.Ui, Office.Slide.Theme,
   Office.Slide.Shapes, Office.Slide.Document;
 
 { TSlideShow }
@@ -294,23 +297,34 @@ begin
 end;
 
 procedure TSlideShowForm.Run;
+begin
+  ShowOverScreen(Self);
+end;
+
+procedure ShowOverScreen(Form: TForm);
 {$ifdef DARWIN}
 var
   Old: NSApplicationPresentationOptions;
+  View: NSView;
 {$endif}
 begin
 {$ifdef DARWIN}
-  { Without the menu bar and the Dock, as they would lie over the slides }
+  { macOS does not even ask the program whether it may quit while a modal window is open, unless
+    that window allows it. The VCL does not give the window away, but a control on it has a view. }
+  View := NSView(TWinControl(Form.Controls[0]).Handle);
+  if View <> nil then
+    View.window.setPreventsApplicationTerminationWhenModal(False);
+  { Without the menu bar and the Dock, as they would lie over what is shown }
   Old := NSApplication(NSApp).presentationOptions;
   NSApplication(NSApp).setPresentationOptions(NSApplicationPresentationHideDock or
     NSApplicationPresentationHideMenuBar);
   try
-    ShowModal;
+    Form.ShowModal;
   finally
     NSApplication(NSApp).setPresentationOptions(Old);
   end;
 {$else}
-  ShowModal;
+  Form.ShowModal;
 {$endif}
 end;
 

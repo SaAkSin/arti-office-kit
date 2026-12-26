@@ -148,6 +148,7 @@ type
     procedure MayDownload(Sender: TObject; const Browser: ICefBrowser;
       const Url, Method: ustring; var Result: Boolean);
     procedure Printed(Sender: TObject; Done: Boolean);
+    procedure Opened(Sender: TObject; const Browser: ICefBrowser);
     procedure Closing(Sender: TObject; const Browser: ICefBrowser;
       var Action: TCefCloseBrowserAction);
     procedure Closed(Sender: TObject; const Browser: ICefBrowser);
@@ -155,7 +156,7 @@ type
     procedure AfterConstruction; override;
   end;
 
-  TMailKind = (mkText, mkLink, mkKey, mkView, mkWeb);
+  TMailKind = (mkText, mkLink, mkKey, mkView, mkClose, mkWeb);
 
   { Something for after the turn of the engine }
   TMail = class
@@ -163,7 +164,7 @@ type
     { Who has said Text, or gone to the address in it }
     Page: TCefPage;
     Text: string;
-    { A browser that has closed }
+    { A browser that has to close, or that has closed }
     Web: TWeb;
     {$ifdef DARWIN}
     { A key for the menu of the program, or the view of a browser that is about to close }
@@ -239,6 +240,7 @@ begin
         mkKey: NSApplication(NSApp).mainMenu.performKeyEquivalent(NSEvent(Mail.Thing));
         mkView: NSView(Mail.Thing).removeFromSuperview;
         {$endif}
+        mkClose: Mail.Web.CloseBrowser(True);
         mkWeb: Mail.Web.Free;
       end;
     except
@@ -402,6 +404,7 @@ begin
   OnRunContextMenu := RunMenu;
   OnCanDownload := MayDownload;
   OnPdfPrintFinished := Printed;
+  OnAfterCreated := Opened;
   OnClose := Closing;
   OnBeforeClose := Closed;
 end;
@@ -537,6 +540,15 @@ begin
       FPage.FOnPrint(FPage, FPage.FPrinting, Done);
   except
   end;
+end;
+
+{ The engine makes a browser some turns after it was asked to. Until then there is nothing to
+  close, so a page that goes before that leaves it to this. Otherwise the browser would stay, and
+  the engine cannot end while there is one. }
+procedure TWeb.Opened(Sender: TObject; const Browser: ICefBrowser);
+begin
+  if (FPage = nil) and (Mails <> nil) then
+    KeepMail(mkClose).Web := Self;
 end;
 
 procedure TWeb.Closing(Sender: TObject; const Browser: ICefBrowser;
