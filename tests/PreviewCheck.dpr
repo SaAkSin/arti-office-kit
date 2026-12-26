@@ -1,17 +1,18 @@
 { A window with the preview of HTML alone, to look at on a Mac, or to run by itself:
   PreviewCheck <file.pdf> loads a page, waits for the inspector, prints and says what it saw.
   PreviewCheck quit asks for a page and ends at once.
-  PreviewCheck show asks to quit, as the menu does, while a page covers the screen.
+  PreviewCheck show covers the screen with a page and asks to quit. On a Mac somebody else has to
+  ask, with the Dock or NSRunningApplication.terminate: macOS refuses that where it does not refuse
+  the program itself.
   PreviewCheck <number> ends that many milliseconds after the preview was made.
   PreviewCheck drop frees such a page and its panel, and ends later.
   Not a part of run.sh, because it needs the browser in its bundle; see preview-check.sh. }
 program PreviewCheck;
 
 {$mode delphi}{$H+}
-{$ifdef DARWIN}{$modeswitch objectivec1}{$endif}
 
 uses
-  {$ifdef DARWIN}CocoaAll,{$endif} Classes, SysUtils, Vcl.Controls, Vcl.Forms, Vcl.ExtCtrls, Office.Json, Office.Cef,
+  Classes, SysUtils, Vcl.Controls, Vcl.Forms, Vcl.ExtCtrls, Office.Json, Office.Cef,
   Office.Html.Inspector, Office.HtmlPreview, Office.SlideShow;
 
 type
@@ -97,14 +98,13 @@ begin
   Application.Terminate;
 end;
 
-{ As the item of the menu, which macOS may refuse }
 procedure TWatcher.AskToQuit(Sender: TObject);
 begin
   Quitter.Enabled := False;
-  Say('end');
   {$ifdef DARWIN}
-  NSApplication(NSApp).terminate(nil);
+  Say(Format('ask %d to quit', [GetProcessID]));
   {$else}
+  Say('end');
   Form.Close;
   {$endif}
 end;

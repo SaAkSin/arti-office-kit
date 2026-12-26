@@ -148,7 +148,6 @@ type
     procedure MayDownload(Sender: TObject; const Browser: ICefBrowser;
       const Url, Method: ustring; var Result: Boolean);
     procedure Printed(Sender: TObject; Done: Boolean);
-    procedure Opened(Sender: TObject; const Browser: ICefBrowser);
     procedure Closing(Sender: TObject; const Browser: ICefBrowser;
       var Action: TCefCloseBrowserAction);
     procedure Closed(Sender: TObject; const Browser: ICefBrowser);
@@ -156,7 +155,7 @@ type
     procedure AfterConstruction; override;
   end;
 
-  TMailKind = (mkText, mkLink, mkKey, mkView, mkClose, mkWeb);
+  TMailKind = (mkText, mkLink, mkKey, mkView, mkWeb);
 
   { Something for after the turn of the engine }
   TMail = class
@@ -164,7 +163,7 @@ type
     { Who has said Text, or gone to the address in it }
     Page: TCefPage;
     Text: string;
-    { A browser that has to close, or that has closed }
+    { A browser that has closed }
     Web: TWeb;
     {$ifdef DARWIN}
     { A key for the menu of the program, or the view of a browser that is about to close }
@@ -240,7 +239,6 @@ begin
         mkKey: NSApplication(NSApp).mainMenu.performKeyEquivalent(NSEvent(Mail.Thing));
         mkView: NSView(Mail.Thing).removeFromSuperview;
         {$endif}
-        mkClose: Mail.Web.CloseBrowser(True);
         mkWeb: Mail.Web.Free;
       end;
     except
@@ -404,7 +402,6 @@ begin
   OnRunContextMenu := RunMenu;
   OnCanDownload := MayDownload;
   OnPdfPrintFinished := Printed;
-  OnAfterCreated := Opened;
   OnClose := Closing;
   OnBeforeClose := Closed;
 end;
@@ -540,14 +537,6 @@ begin
       FPage.FOnPrint(FPage, FPage.FPrinting, Done);
   except
   end;
-end;
-
-{ A browser whose page could not wait for it. It would stay, and the engine cannot end while there
-  is one. }
-procedure TWeb.Opened(Sender: TObject; const Browser: ICefBrowser);
-begin
-  if (FPage = nil) and (Mails <> nil) then
-    KeepMail(mkClose).Web := Self;
 end;
 
 procedure TWeb.Closing(Sender: TObject; const Browser: ICefBrowser;
@@ -720,11 +709,8 @@ begin
 end;
 
 procedure TCefPage.CloseBrowser;
-const
-  Patience = 1000;
 var
   I: Integer;
-  Until_: QWord;
 begin
   if Pages <> nil then
     Pages.Remove(Self);
@@ -738,16 +724,6 @@ begin
   if FWeb = nil then
     Exit;
   TWeb(FWeb).FPage := nil;
-  { The engine makes a browser some turns after it was asked to. Until then there is nothing to
-    close, and the control that the browser will be in has to stay. Inside a turn there is no
-    waiting, and TWeb.Opened closes it. }
-  Until_ := GetTickCount64 + Patience;
-  while not FWeb.Initialized and not CefIsWorking and (GetTickCount64 < Until_) do
-  begin
-    Engine.DoMessageLoopWork;
-    if not FWeb.Initialized then
-      Sleep(1);
-  end;
   FWeb.CloseBrowser(True);
   FWeb := nil;
 end;
