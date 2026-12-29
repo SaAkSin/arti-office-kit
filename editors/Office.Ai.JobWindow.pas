@@ -240,7 +240,9 @@ end;
 { The menu of the main window would close the document behind. }
 function TJobForm.DoShortCut(Key: Word; Shift: TShiftState): Boolean;
 begin
-  if (Shift * [ssShift, ssAlt, ssCtrl] = [ssCtrl]) and (Key = Ord('W')) then
+  { The command key of a Mac is ssMeta. }
+  Shift := Shift * [ssShift, ssAlt, ssCtrl, ssMeta];
+  if ((Shift = [ssCtrl]) or (Shift = [ssMeta])) and (Key = Ord('W')) then
   begin
     Close;
     Exit(True);
