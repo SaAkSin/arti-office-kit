@@ -744,7 +744,7 @@ begin
   Result := Top;
   if FIsHiddenDocument then
   begin
-    AddText(Left, Result, Wide, '이 문서는 AI에 보내지 않습니다', 14, UiText, True);
+    AddText(Left, Result, Wide, '이 문서는 AI에 보내지 않습니다', 13, UiText, True);
     Exit(AddWrapped(Left, Result + 24, Wide, '이 문서에는 가리기 표시가 있습니다. 가린 내용이 ' +
       '새지 않도록 이 앱은 문서 전체를 AI가 읽지 못하게 합니다. 가리기를 지우면 다시 쓸 수 있습니다.',
       13, UiSecondary) + 16);
@@ -758,7 +758,7 @@ begin
   case FBlocker of
     abNotice:
       begin
-        AddText(Left, Result, Wide, '구독으로 AI를 쓰기 전에', 14, UiText, True);
+        AddText(Left, Result, Wide, '구독으로 AI를 쓰기 전에', 13, UiText, True);
         Result := Result + 28;
         Lines := NoticeText(FHub.Choose.Provider);
         for Line in Lines do
@@ -771,7 +771,7 @@ begin
       if ProgramOf(FHub.Provider, Kind) then
         if FBlocker = abMetered then
         begin
-          AddText(Left, Result, Wide, '구독이 아니라 쓴 만큼 요금이 나갑니다', 14, UiText, True);
+          AddText(Left, Result, Wide, '구독이 아니라 쓴 만큼 요금이 나갑니다', 13, UiText, True);
           Result := AddWrapped(Left, Result + 24, Wide, ProviderTitle(FHub.Provider) +
             ' 프로그램이 API 키나 종량제 계정으로 로그인되어 있거나, 로그인 방식을 확인하지 ' +
             '못했습니다. "그래도 사용"을 누르면 요청할 때마다 그 계정에 요금이 청구됩니다.', 13,
@@ -797,7 +797,7 @@ begin
     Title := 'AI를 쓰려면 먼저 연결하세요';
     if FHub.Provider <> AutoProvider then
       Title := ProviderTitle(FHub.Provider) + ' 연결을 지금 쓸 수 없습니다';
-    AddText(Left, Result, Wide, Title, 14, UiText, True);
+    AddText(Left, Result, Wide, Title, 13, UiText, True);
     Result := AddWrapped(Left, Result + 24, Wide, '이미 쓰고 있는 Claude나 ChatGPT 구독으로 AI를 ' +
       '씁니다. API 키는 필요 없습니다. 입력한 글은 그대로 남아 있습니다.', 13, UiSecondary) + 10;
     AddPart(upFrame, Left, Result, Wide, 3 * 36);
@@ -942,7 +942,7 @@ begin
   if not FTalk.IsRunning then
     Top := AddCard(Left, Top, Wide);
   if FProblem <> '' then
-    Top := AddWrapped(Left, Top, Wide, FProblem, 13, TColor($3834D1)) + 8;
+    Top := AddWrapped(Left, Top, Wide, FProblem, 13, UiDanger) + 8;
   Part := AddText(Left, 11, 180, 'AI 도우미', 13, UiText, True);
   Part.Fixed := True;
   HeadButton(1, 'Close', '닫기', CloseClick);

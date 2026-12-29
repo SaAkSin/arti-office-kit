@@ -265,10 +265,9 @@ const
   HandleSize = 8;
   TurnDistance = 26;
   SnapDistance = 6;
-  { The accent of the editor for presentations }
-  SelectColor = TColor($1C3EC4);
+  SelectColor = UiAccent;
   AdjustColor = TColor($00C0FF);
-  TextSelection = $4DC43E1C;
+  TextSelection = $4D4338CA;
   HintColor = $FF8A8A8A;
   { How far an arrow key moves an item }
   NudgeStep = 9.6;
@@ -277,7 +276,9 @@ const
   MaxPictureFile = 20 * 1024 * 1024;
   { Of the row of slides }
   StripMargin = 10;
-  StripGap = 8;
+  StripGap = 12;
+  { Room for the number of a slide }
+  StripNumbers = 20;
   HandleParts: array[0..7, 0..1] of Double = ((0, 0), (0.5, 0), (1, 0), (1, 0.5), (1, 1),
     (0.5, 1), (0, 1), (0, 0.5));
 
@@ -2855,11 +2856,11 @@ function TSlideStrip.RectOf(Index: Integer): TRect;
 var
   Wide, Tall: Integer;
 begin
-  Wide := Max(20, ClientWidth - Backend.ScrollBarSize - 2 * StripMargin);
+  Wide := Max(20, ClientWidth - Backend.ScrollBarSize - 2 * StripMargin - StripNumbers);
   Tall := Wide * 9 div 16;
   if FView <> nil then
     Tall := Max(8, Round(Wide * FView.SlideHeight / FView.SlideWidth));
-  Result := Bounds(StripMargin, StripMargin + Index * (Tall + StripGap) - FScrollY, Wide, Tall);
+  Result := Bounds(StripMargin + StripNumbers, StripMargin + Index * (Tall + StripGap) - FScrollY, Wide, Tall);
 end;
 
 function TSlideStrip.SlideAt(Y: Integer): Integer;
@@ -2956,7 +2957,8 @@ procedure TSlideStrip.Draw(ACanvas: TVectorCanvas; ATarget: TCanvas);
 var
   I: Integer;
   R: TRect;
-  Color: TColor;
+  Ink: TColor;
+  IsCurrent: Boolean;
   Text: string;
 begin
   DrawBox(ACanvas, 0, 0, ClientWidth, ClientHeight, 0, UiSubtle);
@@ -2966,24 +2968,29 @@ begin
   begin
     R := RectOf(I);
     if (R.Bottom < 0) or (R.Top > ClientHeight) then Continue;
-    Color := UiBorderStrong;
-    if I = FView.Document.Current then
-      Color := SelectColor;
+    IsCurrent := I = FView.Document.Current;
     if ATarget <> nil then
       ATarget.StretchDraw(R, PictureOf(I));
-    DrawBox(ACanvas, R.Left - 2, R.Top - 2, R.Right - R.Left + 4, R.Bottom - R.Top + 4, 4, clNone,
-      Color, 2);
+    if IsCurrent then
+      DrawBox(ACanvas, R.Left - 3, R.Top - 3, R.Right - R.Left + 6, R.Bottom - R.Top + 6, 4,
+        clNone, SelectColor, 2)
+    else
+      DrawBox(ACanvas, R.Left - 1, R.Top - 1, R.Right - R.Left + 2, R.Bottom - R.Top + 2, 2,
+        clNone, UiBorderStrong);
+    { The number stands beside its slide, not on it. }
     Text := IntToStr(I + 1);
+    Ink := UiSecondary;
+    if IsCurrent then
+      Ink := UiAccentDark;
+    DrawLabel(ACanvas, R.Left - 8 - ACanvas.TextWidth(Text), R.Top + 8, Text, 11, Ink, IsCurrent);
     if FView.Document[I].IsHidden then
     begin
       { It is left out when the slides are shown. }
       DrawLines(ACanvas, Format('M%d %dL%d %d', [R.Left, R.Top, R.Right, R.Bottom]),
         UiTertiary, 1);
-      Text := Text + ' 숨김';
+      DrawBox(ACanvas, R.Left + 4, R.Bottom - 20, 32, 16, 4, UiSecondary);
+      DrawLabel(ACanvas, R.Left + 9, R.Bottom - 12, '숨김', 11, clWhite);
     end;
-    DrawBox(ACanvas, R.Left + 3, R.Bottom - 19, 10 + 6.5 * Length(UTF8Decode(Text)), 16, 3,
-      TColor($7A7A7A));
-    DrawLabel(ACanvas, R.Left + 7, R.Bottom - 11, Text, 11, clWhite);
   end;
   if FPulling and (FDrop >= 0) then
   begin

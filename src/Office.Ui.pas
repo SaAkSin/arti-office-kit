@@ -8,7 +8,8 @@ unit Office.Ui;
 interface
 
 uses
-  Classes, Contnrs, SysUtils, Types, Vcl.Graphics, Vcl.Controls, Vcl.Menus, Vcl.VectorGraphics;
+  Classes, Contnrs, SysUtils, Types, Vcl.Backend, Vcl.Graphics, Vcl.Controls, Vcl.Menus,
+  Vcl.VectorGraphics;
 
 const
   { $00BBGGRR }
@@ -29,6 +30,14 @@ const
   UiAccent = TColor($CA3843);
   UiAccentDark = TColor($A33037);
   UiAccentSoft = TColor($FFF0EE);
+  UiDanger = TColor($3834D1);
+  { Behind the tabs of the window }
+  UiStrip = TColor($EBEBEB);
+
+  { How wide a switch is without its words, and where these begin }
+  UiSwitchOff = TColor($99918B);
+  UiSwitchWidth = 32;
+  UiSwitchText = 40;
 
 type
   { What a part looks like. Those before upFrame are only read. }
@@ -57,6 +66,9 @@ type
     Enabled, Checked: Boolean;
     { It stays where it is when the surface scrolls. }
     Fixed: Boolean;
+    { It is only drawn while the mouse is over this other part, unless it is checked. A click and
+      VoiceOver find it anyway. }
+    Host: TUiPart;
     OnClick, OnDblClick, OnMenu: TNotifyEvent;
     OnDraw: TUiDrawEvent;
     { Of a slider. The suffix stands behind the number. }
@@ -69,6 +81,10 @@ type
     function IsEnabled: Boolean;
     function IsChecked: Boolean;
     function IsHot: Boolean;
+    { Under the button of the mouse, which has not been let go yet }
+    function IsPressed: Boolean;
+    { The mouse is over it, or over another part that lies on it }
+    function IsUnder: Boolean;
     function Contains(AX, AY: Double): Boolean;
   end;
 
@@ -84,12 +100,23 @@ type
     FScroll, FContentHeight, FFixedHeight, FFixedBottom, FRightGap: Double;
     { A slider under the hand stays until the hand lets go. }
     FIsSliding, FWaitsToRenew: Boolean;
+    FTakesTab: Boolean;
+    { The part that the keyboard is at, or -1 }
+    FKeyPart: Integer;
     function GetPart(Index: Integer): TUiPart;
     function GetPartCount: Integer;
     procedure Point(X, Y: Integer);
     procedure Slide(X: Integer);
     procedure SetScroll(Value: Double);
+    procedure SetTakesTab(Value: Boolean);
+    { Where the keyboard can go: a part, or a field with letters }
+    function StopsOfKeys: TList;
+    procedure MoveKeys(Forward: Boolean);
   protected
+    procedure DialogKey(Child: TWinControl; var Key: Word; Shift: TShiftState); override;
+    procedure DoExit; override;
+    procedure FocusInside(Value: Boolean); override;
+    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
     { Makes the parts for the size that the surface has now }
     procedure Arrange; virtual;
     procedure DrawBack(ACanvas: TVectorCanvas); virtual;
@@ -130,6 +157,14 @@ type
     function FindPart(const Text: string): TUiPart;
     { As with a click of the mouse }
     procedure ClickPart(Part: TUiPart);
+    { For VoiceOver, which reads the parts and presses them }
+    function AccessibleParts: TAccessibleParts; override;
+    procedure AccessibleAct(Index: Integer; Action: TAccessibleAction); override;
+    { Tab goes through the parts and the fields, and the space bar presses the part that has a
+      ring. For windows without a document, from which this would take the keys. }
+    property TakesTab: Boolean read FTakesTab write SetTakesTab;
+    { The part with the ring, or nil }
+    function KeyPart: TUiPart;
     property Background: TColor read FBackground write FBackground;
     { An empty place moves the window, as a title bar does. }
     property DragsWindow: Boolean read FDragsWindow write FDragsWindow;
@@ -182,7 +217,7 @@ type
   end;
 
 const
-  Icons: array[0..193] of TIcon = (
+  Icons: array[0..195] of TIcon = (
     (Name: 'Save'; Size: 20;
       Lines: 'M3.75 4.75a1 1 0 0 1 1-1h8.25l3.25 3.25v8.25a1 1 0 0 1-1 1H4.75a1 1 0 0 1-' +
         '1-1zM6.75 3.75v3.5h5.5v-3.5M6.25 16.25v-4.5h7.5v4.5';
@@ -336,6 +371,16 @@ const
     (Name: 'Star'; Size: 20;
       Lines: 'M10 3.25l2.1 4.25 4.65.7-3.4 3.3.8 4.65L10 13.95l-4.15 2.2.8-4.65-3.4-3.3 ' +
         '4.65-.7z';
+      Dots: ''; Dashed: ''),
+    (Name: 'StarOn'; Size: 20;
+      Lines: 'M10 3.25l2.1 4.25 4.65.7-3.4 3.3.8 4.65L10 13.95l-4.15 2.2.8-4.65-3.4-3.3 ' +
+        '4.65-.7z';
+      Dots: 'M10 3.25l2.1 4.25 4.65.7-3.4 3.3.8 4.65L10 13.95l-4.15 2.2.8-4.65-3.4-3.3 ' +
+        '4.65-.7z';
+      Dashed: ''),
+    (Name: 'Print'; Size: 20;
+      Lines: 'M6 7.25V3.75h8v3.5M6 13.75H4.25a1 1 0 0 1-1-1v-4.5a1 1 0 0 1 1-1h11.5a1 1 0 0 1 1 1' +
+        'v4.5a1 1 0 0 1-1 1H14M6 11.5h8v4.75H6z';
       Dots: ''; Dashed: ''),
     (Name: 'Down'; Size: 12;
       Lines: 'M3 4.75 6 7.75l3-3';
@@ -1335,7 +1380,8 @@ begin
   FillShape(Canvas, Page, clWhite);
   FillShape(Canvas, Body, Color);
   DrawLines(Canvas, 'M78 58H152', MixColor(clWhite, Color, 0.55), 10);
-  DrawLines(Canvas, Page, MixColor(clWhite, Ink, 0.14), 4);
+  { Not so thin that a small sheet loses its upper half on a white ground }
+  DrawLines(Canvas, Page, MixColor(clWhite, Ink, 0.22), Max(4, 0.75 * 256 / Size));
   if Kind = 'mindmap' then
   begin
     DrawLines(Canvas, 'M102.8 166C128 166 128 141.68 153.2 141.68M102.8 166C128 166 128 190.32 ' +
@@ -1463,6 +1509,16 @@ begin
   Result := (FSurface.FHot = Self) and IsEnabled;
 end;
 
+function TUiPart.IsPressed: Boolean;
+begin
+  Result := IsHot and (FSurface.FPressed = Self);
+end;
+
+function TUiPart.IsUnder: Boolean;
+begin
+  Result := Contains(FSurface.FMouseX, FSurface.FMouseY);
+end;
+
 function TUiPart.Contains(AX, AY: Double): Boolean;
 begin
   if not Fixed then
@@ -1482,6 +1538,7 @@ begin
   inherited Create(AOwner);
   ControlStyle := [csCaptureMouse, csClickEvents, csDoubleClicks];
   FBackground := UiSurface;
+  FKeyPart := -1;
   FMouseX := -1;
   FMouseY := -1;
   Font.Color := UiText;
@@ -1676,12 +1733,46 @@ end;
 
 procedure TOfficeSurface.Draw(ACanvas: TVectorCanvas);
 
+  { Whether the field with the letters in this part has the keyboard }
+  function HoldsFocus(Part: TUiPart): Boolean;
+  var
+    I: Integer;
+    Field: TControl;
+    Top: Double;
+  begin
+    Result := False;
+    Top := Part.Y;
+    if not Part.Fixed then
+      Top := Top - FScroll;
+    for I := 0 to ControlCount - 1 do
+    begin
+      Field := Controls[I];
+      if Field.Visible and (Field is TWinControl) and TWinControl(Field).Focused and
+        (Field.Left + 1 >= Part.X) and (Field.Left < Part.X + Part.Width) and
+        (Field.Top + 1 >= Top) and (Field.Top < Top + Part.Height) then
+        Exit(True);
+    end;
+  end;
+
+  { Where the keyboard is }
+  procedure DrawRing(Part: TUiPart);
+  begin
+    if Part.Kind = upSwitch then
+      DrawBox(ACanvas, Part.X - 3, Part.Y + Part.Height / 2 - 12, UiSwitchWidth + 6, 24, 12,
+        clNone, UiAccent, 2)
+    else
+      DrawBox(ACanvas, Part.X - 1, Part.Y - 1, Part.Width + 2, Part.Height + 2, 8, clNone,
+        UiAccent, 2);
+  end;
+
   procedure DrawPart(Part: TUiPart);
   var
     Fill, Border, Ink: TColor;
     Left, Middle, Room, Radius: Double;
     Shown: string;
   begin
+    if (Part.Host <> nil) and not Part.IsChecked and not Part.Host.IsUnder and
+      (KeyPart <> Part) then Exit;
     if Part.Kind = upCustom then
     begin
       if Assigned(Part.OnDraw) then
@@ -1693,6 +1784,9 @@ procedure TOfficeSurface.Draw(ACanvas: TVectorCanvas);
     Border := clNone;
     Ink := Part.Color;
     Radius := 6;
+    { The larger buttons of dialogs are rounder. Those in one row are alike. }
+    if Part.Height >= 32 then
+      Radius := 8;
     case Part.Kind of
       upLine:
         begin
@@ -1703,29 +1797,36 @@ procedure TOfficeSurface.Draw(ACanvas: TVectorCanvas);
         begin
           Fill := UiSurface;
           Border := UiBorder;
-          Radius := 8;
+          if Part.Kind = upField then
+            Border := UiBorderStrong
+          else
+            Radius := 8;
         end;
       upTool, upQuick:
         begin
-          Radius := 5;
+          Radius := 6;
           if Part.IsChecked then
           begin
             Fill := UiAccentSoft;
             Ink := UiAccentDark;
           end
+          else if Part.IsPressed then
+            Fill := UiHoverStrong
           else if Part.IsHot then
             Fill := UiHover;
         end;
       upOutline, upDrop:
         begin
           Fill := UiSurface;
-          Border := UiBorder;
+          Border := UiBorderStrong;
           if Part.IsChecked then
           begin
             Fill := UiAccentSoft;
-            Border := UiAccent;
+            Border := UiAccentSoft;
             Ink := UiAccentDark;
           end
+          else if Part.IsPressed then
+            Fill := UiHoverStrong
           else if Part.IsHot then
             Fill := UiHover;
         end;
@@ -1733,8 +1834,9 @@ procedure TOfficeSurface.Draw(ACanvas: TVectorCanvas);
         begin
           Fill := UiFilled;
           Ink := clWhite;
-          Radius := 8;
-          if Part.IsHot then
+          if Part.IsPressed then
+            Fill := clBlack
+          else if Part.IsHot then
             Fill := UiFilledHover;
         end;
       upPill:
@@ -1749,23 +1851,32 @@ procedure TOfficeSurface.Draw(ACanvas: TVectorCanvas);
             Border := UiAccentSoft;
             Ink := UiAccentDark;
           end
+          else if Part.IsPressed then
+            Fill := UiHoverStrong
           else if Part.IsHot then
             Fill := UiHover;
         end;
       upIcon:
-        if Part.IsHot then
+        if Part.IsPressed then
+          Fill := UiBorderStrong
+        else if Part.IsHot then
           Fill := UiHoverStrong;
     end;
     if not Part.IsEnabled then
     begin
-      { A filled button keeps its white letters, and is paler itself. }
+      { A filled button that waits for something steps back. }
       if Part.Kind = upFilled then
-        Fill := MixColor(UiSurface, UiFilled, 0.4)
+      begin
+        Fill := UiHoverStrong;
+        Ink := UiTertiary;
+      end
       else
         Ink := MixColor(UiSurface, Ink, 0.4);
     end;
     if (Fill <> clNone) or (Border <> clNone) then
       DrawBox(ACanvas, Part.X, Part.Y, Part.Width, Part.Height, Radius, Fill, Border);
+    if (Part.Kind = upField) and HoldsFocus(Part) then
+      DrawBox(ACanvas, Part.X, Part.Y, Part.Width, Part.Height, Radius, clNone, UiAccent, 2);
     if Part.Kind = upSlider then
     begin
       Shown := Part.ValueText;
@@ -1792,18 +1903,21 @@ procedure TOfficeSurface.Draw(ACanvas: TVectorCanvas);
     end;
     if Part.Kind = upSwitch then
     begin
-      Fill := UiBorderStrong;
-      Left := Part.X + 7;
+      { Dark enough to be told from the ground when it is off }
+      Fill := UiSwitchOff;
+      Left := Part.X + 9;
       if Part.IsChecked then
       begin
         Fill := UiAccent;
-        Left := Part.X + 19;
+        Left := Part.X + UiSwitchWidth - 9;
       end;
+      if Part.IsPressed then
+        Fill := MixColor(Fill, UiText, 0.15);
       if not Part.IsEnabled then
         Fill := MixColor(UiSurface, Fill, 0.4);
-      DrawBox(ACanvas, Part.X, Middle - 7, 26, 14, 7, Fill);
-      FillCircle(ACanvas, Left, Middle, 5, UiSurface);
-      DrawLabel(ACanvas, Part.X + 32, Middle, Part.Caption, Part.Size, Ink);
+      DrawBox(ACanvas, Part.X, Middle - 9, UiSwitchWidth, 18, 9, Fill);
+      FillCircle(ACanvas, Left, Middle, 7, UiSurface);
+      DrawLabel(ACanvas, Part.X + UiSwitchText, Middle, Part.Caption, Part.Size, Ink);
       Exit;
     end;
     { The sign, the words, or both next to each other in the middle }
@@ -1854,6 +1968,13 @@ begin
   for I := 0 to FParts.Count - 1 do
     if Parts[I].Fixed then
       DrawPart(Parts[I]);
+  if Focused and (KeyPart <> nil) then
+  begin
+    if not KeyPart.Fixed then
+      ACanvas.OffsetY := ACanvas.MapY(-FScroll);
+    DrawRing(KeyPart);
+    ACanvas.OffsetY := OldY;
+  end;
   { Shows that there is more }
   Room := Height - FFixedHeight - FFixedBottom;
   if (FContentHeight > Height) and (Room > 30) then
@@ -1963,6 +2084,10 @@ begin
     FIsSliding := True;
     Slide(X);
   end;
+  { The ring is for the keyboard. }
+  FKeyPart := -1;
+  if FPressed <> nil then
+    Invalidate;
   if (FHot = nil) and FDragsWindow and (Button = mbLeft) and HandleAllocated then
     Widget.PressTitleBar;
 end;
@@ -2008,6 +2133,8 @@ begin
     Exit;
   end;
   Point(X, Y);
+  if Part <> nil then
+    Invalidate;
   if (Part = nil) or (Part <> FHot) then Exit;
   if Button = mbLeft then
     ClickPart(Part)
@@ -2038,6 +2165,247 @@ begin
     if (Parts[I].Caption = Text) or (Parts[I].Hint = Text) or (Parts[I].Data = Text) then
       Exit(Parts[I]);
   Result := nil;
+end;
+
+{ The keyboard }
+
+procedure TOfficeSurface.SetTakesTab(Value: Boolean);
+begin
+  FTakesTab := Value;
+  TabStop := Value;
+end;
+
+function TOfficeSurface.KeyPart: TUiPart;
+begin
+  Result := nil;
+  if FTakesTab and (FKeyPart >= 0) and (FKeyPart < FParts.Count) and Parts[FKeyPart].CanClick then
+    Result := Parts[FKeyPart];
+end;
+
+{ In the order in which one reads }
+function TOfficeSurface.StopsOfKeys: TList;
+
+  function PlaceOf(Item: TObject): TPoint;
+  begin
+    if Item is TUiPart then
+    begin
+      Result := Types.Point(Round(TUiPart(Item).X), Round(TUiPart(Item).Y + TUiPart(Item).Height / 2));
+      { A column at the side comes as a whole, before what scrolls. }
+      if TUiPart(Item).Fixed then
+        Result.Y := Result.Y - 100000
+      else
+        Result.Y := Result.Y - Round(FScroll);
+    end
+    else
+      Result := Types.Point(TControl(Item).Left, TControl(Item).Top + TControl(Item).Height div 2);
+  end;
+
+  procedure Add(Stops: TList; Item: TObject);
+  var
+    At: Integer;
+    Mine, Other: TPoint;
+  begin
+    Mine := PlaceOf(Item);
+    At := Stops.Count;
+    while At > 0 do
+    begin
+      Other := PlaceOf(TObject(Stops[At - 1]));
+      { Within a few pixels it is the same row. }
+      if (Other.Y < Mine.Y - 6) or (Abs(Other.Y - Mine.Y) <= 6) and (Other.X <= Mine.X) then Break;
+      Dec(At);
+    end;
+    Stops.Insert(At, Item);
+  end;
+
+var
+  I: Integer;
+begin
+  Result := TList.Create;
+  for I := 0 to FParts.Count - 1 do
+    if Parts[I].CanClick and Parts[I].IsEnabled and (Parts[I].Kind <> upSlider) then
+      Add(Result, Parts[I]);
+  for I := 0 to ControlCount - 1 do
+    if (Controls[I] is TWinControl) and TWinControl(Controls[I]).CanFocus then
+      Add(Result, Controls[I]);
+end;
+
+procedure TOfficeSurface.MoveKeys(Forward: Boolean);
+var
+  Stops: TList;
+  I, At: Integer;
+  Next: TObject;
+  Part: TUiPart;
+begin
+  Stops := StopsOfKeys;
+  try
+    if Stops.Count = 0 then Exit;
+    At := -1;
+    for I := 0 to Stops.Count - 1 do
+      if (TObject(Stops[I]) is TUiPart) and Focused and (TObject(Stops[I]) = KeyPart) or
+        (TObject(Stops[I]) is TWinControl) and TWinControl(Stops[I]).Focused then
+        At := I;
+    if At < 0 then
+      At := Ord(not Forward) * Stops.Count - Ord(Forward);
+    if Forward then
+      At := (At + 1) mod Stops.Count
+    else
+      At := (At + Stops.Count - 1) mod Stops.Count;
+    Next := TObject(Stops[At]);
+  finally
+    Stops.Free;
+  end;
+  if Next is TWinControl then
+  begin
+    FKeyPart := -1;
+    TWinControl(Next).SetFocus;
+    Invalidate;
+    Exit;
+  end;
+  Part := TUiPart(Next);
+  if not Focused then
+    SetFocus;
+  { The focus may have made the parts anew, in the same order. }
+  if FParts.IndexOf(Part) >= 0 then
+    FKeyPart := FParts.IndexOf(Part)
+  else
+    FKeyPart := -1;
+  if (KeyPart <> nil) and not Part.Fixed then
+    if Part.Y < FScroll + FFixedHeight + 8 then
+      Scroll := Part.Y - FFixedHeight - 8
+    else if Part.Y + Part.Height > FScroll + Height - FFixedBottom - 8 then
+      Scroll := Part.Y + Part.Height - Height + FFixedBottom + 8;
+  Invalidate;
+end;
+
+procedure TOfficeSurface.DialogKey(Child: TWinControl; var Key: Word; Shift: TShiftState);
+begin
+  if FTakesTab and (Key = vkTab) and (Shift * [ssCtrl, ssAlt, ssMeta] = []) then
+  begin
+    Key := 0;
+    MoveKeys(not (ssShift in Shift));
+  end
+  else
+    inherited DialogKey(Child, Key, Shift);
+end;
+
+procedure TOfficeSurface.KeyDown(var Key: Word; Shift: TShiftState);
+begin
+  inherited KeyDown(Key, Shift);
+  if (Key <> vkSpace) or (KeyPart = nil) then Exit;
+  Key := 0;
+  ClickPart(KeyPart);
+end;
+
+procedure TOfficeSurface.DoExit;
+begin
+  inherited DoExit;
+  Invalidate;
+end;
+
+{ A field shows by its frame that it has the keyboard. }
+procedure TOfficeSurface.FocusInside(Value: Boolean);
+begin
+  inherited FocusInside(Value);
+  if not (csDestroying in ComponentState) then
+    Invalidate;
+end;
+
+{ VoiceOver }
+
+{ Which parts there is something to tell about. The number of one is that of VoiceOver. }
+function IsTold(Part: TUiPart): Boolean;
+begin
+  Result := not (Part.Kind in [upLine, upFrame, upField]) and
+    ((Part.Caption <> '') or (Part.Hint <> '')) and
+    (Part.CanClick or (Part.Kind = upText) and (Part.Caption <> ''));
+end;
+
+function TOfficeSurface.AccessibleParts: TAccessibleParts;
+var
+  I, Count: Integer;
+  Part: TUiPart;
+  Told: TAccessiblePart;
+  Top: Double;
+begin
+  Result := nil;
+  SetLength(Result, FParts.Count);
+  Count := 0;
+  for I := 0 to FParts.Count - 1 do
+  begin
+    Part := Parts[I];
+    if not IsTold(Part) then Continue;
+    Told := Default(TAccessiblePart);
+    Told.Kind := akButton;
+    Told.Name := Part.Caption;
+    if Told.Name = '' then
+      Told.Name := Part.Hint;
+    case Part.Kind of
+      upSwitch: Told.Kind := akCheck;
+      upPill: Told.Kind := akRadio;
+      upSlider:
+        begin
+          Told.Kind := akSlider;
+          Told.Value := Part.ValueText;
+        end;
+      upDrop:
+        if Part.Hint <> '' then
+        begin
+          { What the list is for, and what is chosen in it }
+          Told.Name := Part.Hint;
+          Told.Value := Part.Caption;
+        end;
+    end;
+    if not Part.CanClick then
+      Told.Kind := akText;
+    Told.Selected := Part.IsChecked;
+    if (Told.Kind = akButton) and Told.Selected and (Told.Value = '') then
+      Told.Value := '선택됨';
+    Told.Enabled := Part.IsEnabled;
+    Told.HasMenu := Assigned(Part.OnMenu);
+    Top := Part.Y;
+    if not Part.Fixed then
+      Top := Top - FScroll;
+    Told.Place := Rect(Round(Part.X), Round(Top), Round(Part.X + Part.Width),
+      Round(Top + Part.Height));
+    Result[Count] := Told;
+    Inc(Count);
+  end;
+  SetLength(Result, Count);
+end;
+
+procedure TOfficeSurface.AccessibleAct(Index: Integer; Action: TAccessibleAction);
+var
+  I: Integer;
+  Part: TUiPart;
+begin
+  Part := nil;
+  for I := 0 to FParts.Count - 1 do
+    if IsTold(Parts[I]) then
+    begin
+      if Index = 0 then
+      begin
+        Part := Parts[I];
+        Break;
+      end;
+      Dec(Index);
+    end;
+  if (Part = nil) or not Part.IsEnabled then Exit;
+  case Action of
+    aaPress:
+      if (Part.Item = nil) and not Assigned(Part.OnClick) and Assigned(Part.OnDblClick) then
+        Part.OnDblClick(Part)
+      else
+        ClickPart(Part);
+    aaMenu:
+      if Assigned(Part.OnMenu) then
+        Part.OnMenu(Part);
+    aaIncrease:
+      if Part.Kind = upSlider then
+        SlidePart(Part, Part.Value + Part.Step);
+    aaDecrease:
+      if Part.Kind = upSlider then
+        SlidePart(Part, Part.Value - Part.Step);
+  end;
 end;
 
 end.

@@ -79,7 +79,7 @@ function IsOnOtherDisk(const FileName: string): Boolean;
 implementation
 
 uses
-  DateUtils, Math, Office.Drawio.Document, Office.Board.Session, Office.Image.Codec,
+  DateUtils, Math, StrUtils, Office.Drawio.Document, Office.Board.Session, Office.Image.Codec,
   Office.ImageView;
 
 const
@@ -87,7 +87,9 @@ const
   RowHeight = 44;
   SizeWidth = 80;
   DateWidth = 130;
-  ButtonsWidth = 72;
+  ButtonsWidth = 84;
+  { The lists do not get wider than this. }
+  MostWide = 1120;
 
 function IsOnOtherDisk(const FileName: string): Boolean;
 begin
@@ -172,6 +174,7 @@ begin
   FRecent := FNoFiles;
   FStarred := FNoFiles;
   inherited Create(AOwner);
+  TakesTab := True;
 end;
 
 destructor TOfficeHome.Destroy;
@@ -245,12 +248,13 @@ const
 var
   Files: TStrings;
   Left, Top, Wide, Room, Step: Double;
-  Count, I, InRow, Tiles: Integer;
+  Count, I, InRow, Tiles, Shown: Integer;
+  InList: array[0..13] of Boolean;
   Part: TUiPart;
 
   procedure Nav(Index: Integer; const Icon, Caption: string; Count: Integer);
   begin
-    Part := AddPart(upCustom, 12, 72 + 36 * Index, SideWidth - 24, 34, Caption);
+    Part := AddPart(upCustom, 12, 72 + 36 * Index, SideWidth - 24, 32, Caption);
     Part.Icon := Icon;
     Part.Tag := Index;
     Part.Data := IntToStr(Count);
@@ -273,7 +277,7 @@ var
     if not Has(Kind) then Exit;
     Index := Tiles;
     Inc(Tiles);
-    Step := Min(156, (Wide + 8) / InRow);
+    Step := (Wide + 8) / InRow;
     Part := AddPart(upCustom, Left + (Index mod InRow) * Step, Top + (Index div InRow) * 48,
       Step - 8, 40, Caption);
     Part.Data := Kind;
@@ -303,22 +307,26 @@ begin
     Part.OnClick := FOnSettings;
   end;
 
-  Left := SideWidth + 32;
-  Wide := Width - Left - 32;
-  Top := 28;
-  AddText(Left, Top, Wide, FAsk, 22, UiText, True);
-  Top := Top + 48;
-  AddText(Left, Top, Wide, '새로 만들기', 12, UiSecondary, True);
-  Part := AddPart(upFilled, Left + Wide - 112, Top - 10, 112, 32, '파일 열기');
+  { On a wide window the page stays as wide as one can read it, in the middle. }
+  Wide := Min(MostWide, Width - SideWidth - 64);
+  Left := SideWidth + Max(32, Floor((Width - SideWidth - Wide) / 2));
+  Top := 32;
+  AddText(Left, Top, Wide - 128, FAsk, 22, UiText, True);
+  Part := AddPart(upFilled, Left + Wide - 112, Top - 2, 112, 32, '파일 열기');
   Part.Icon := 'Folder';
   Part.Bold := True;
   Part.OnClick := OpenClick;
+  Top := Top + 56;
+  AddText(Left, Top, Wide, '새로 만들기', 13, UiText, True);
   Top := Top + 28;
-  { In two rows when a name would have no room in one }
+  { As many in a row as there is room for, and the rows about as long as each other }
+  Shown := 0;
+  for I := 0 to High(Kinds) do
+    if (Kinds[I] <> '') and (Kinds[I] <> 'image') and (Kinds[I] <> 'text') and Has(Kinds[I]) then
+      Inc(Shown);
   Tiles := 0;
-  InRow := 11;
-  if (Wide + 8) / InRow < 128 then
-    InRow := 6;
+  InRow := EnsureRange(Trunc((Wide + 8) / 136), 1, Max(1, Shown));
+  InRow := Max(1, Ceil(Shown / Ceil(Max(1, Shown) / InRow)));
   Tile('word', '워드');
   Tile('sheet', '스프레드시트');
   Tile('slide', '프레젠테이션');
@@ -336,38 +344,55 @@ begin
   if FShowsStarred then
     Files := FStarred;
   if FShowsStarred then
-    AddText(Left, Top, 200, '즐겨찾기', 14, UiText, True)
+    Part := AddText(Left, Top, 200, '즐겨찾기', 13, UiText, True)
   else
-    AddText(Left, Top, 200, '최근 사용', 14, UiText, True);
-  Room := WidthOf('즐겨찾기', 14, True) + 10;
-  AddText(Left + Room, Top + 1, 200, Format('파일 %d개', [Files.Count]), 12, UiSecondary);
+    Part := AddText(Left, Top, 200, '최근 사용', 13, UiText, True);
+  Room := WidthOf(Part.Caption, 13, True) + 8;
+  if Files.Count > 0 then
+    AddText(Left + Room, Top, 200, Format('%d개', [Files.Count]), 12, UiSecondary);
   if not FShowsStarred and (Files.Count > 0) then
   begin
     Room := Ceil(WidthOf('목록 모두 지우기', 12)) + 20;
-    Part := AddPart(upQuick, Left + Wide - Room, Top - 3, Room, 28, '목록 모두 지우기');
+    Part := AddPart(upQuick, Left + Wide - Room, Top - 5, Room, 28, '목록 모두 지우기');
     Part.Size := 12;
     Part.Color := UiSecondary;
     Part.OnClick := FOnClear;
   end;
   Top := Top + 32;
-  Room := Left;
-  for I := 0 to High(Kinds) do
+  { Only the kinds that are in the list. With a single one there is nothing to choose. }
+  Shown := 0;
+  FillChar(InList, SizeOf(InList), 0);
+  for I := 0 to Files.Count - 1 do
   begin
-    if (I > 0) and not Has(Kinds[I]) then Continue;
-    Step := Ceil(WidthOf(KindNames[I], 12)) + 26;
-    if Room + Step > Left + Wide then
-    begin
-      Room := Left;
-      Top := Top + 34;
-    end;
-    Part := AddPart(upPill, Room, Top, Step, 28, KindNames[I]);
-    Part.Size := 12;
-    Part.Tag := I;
-    Part.Checked := FFilter = I;
-    Part.OnClick := FilterClick;
-    Room := Room + Part.Width + 6;
+    Count := IndexStr(FileKind(Files[I]), Kinds);
+    if (Count < 0) or InList[Count] then Continue;
+    InList[Count] := True;
+    Inc(Shown);
   end;
-  Top := Top + 40;
+  if (FFilter > 0) and ((Shown < 2) or not InList[FFilter]) then
+    FFilter := 0;
+  InList[0] := True;
+  if Shown > 1 then
+  begin
+    Room := Left;
+    for I := 0 to High(Kinds) do
+    begin
+      if not InList[I] then Continue;
+      Step := Ceil(WidthOf(KindNames[I], 12)) + 26;
+      if Room + Step > Left + Wide then
+      begin
+        Room := Left;
+        Top := Top + 34;
+      end;
+      Part := AddPart(upPill, Room, Top, Step, 28, KindNames[I]);
+      Part.Size := 12;
+      Part.Tag := I;
+      Part.Checked := FFilter = I;
+      Part.OnClick := FilterClick;
+      Room := Room + Part.Width + 6;
+    end;
+    Top := Top + 40;
+  end;
 
   Count := 0;
   for I := 0 to Files.Count - 1 do
@@ -379,14 +404,12 @@ begin
   AddPart(upFrame, Left, Top, Wide, Room);
   if Count = 0 then
   begin
-    if FFilter > 0 then
-      Part := AddText(Left, Top + 50, Wide, '이 유형의 파일이 없습니다.', 13, UiSecondary)
-    else if FShowsStarred then
+    if FShowsStarred then
       Part := AddText(Left, Top + 50, Wide,
         '즐겨찾기가 없습니다. 최근 목록에서 별표를 누르면 여기에 모입니다.', 13, UiSecondary)
     else
     begin
-      Part := AddText(Left, Top + 38, Wide, '최근 파일이 없습니다', 14, UiText, True);
+      Part := AddText(Left, Top + 38, Wide, '최근 파일이 없습니다', 13, UiText, True);
       Part.Center := True;
       Part := AddText(Left, Top + 62, Wide, '위에서 새로 만들거나 이 컴퓨터의 파일을 여세요.', 13,
         UiSecondary);
@@ -399,7 +422,9 @@ begin
   AddText(Left + 16, Top + 9, 100, '이름', 12, UiSecondary);
   AddText(Left + 16 + Room * 0.55, Top + 9, 100, '위치', 12, UiSecondary);
   AddText(Left + 16 + Room, Top + 9, 100, '수정한 날짜', 12, UiSecondary);
-  AddText(Left + 16 + Room + DateWidth, Top + 9, SizeWidth, '크기', 12, UiSecondary);
+  Step := WidthOf('크기', 12);
+  AddText(Left + 16 + Room + DateWidth + SizeWidth - Step, Top + 9, Step + 2, '크기', 12,
+    UiSecondary);
   Top := Top + 36;
   for I := 0 to Files.Count - 1 do
     if ((FFilter = 0) or (FileKind(Files[I]) = Kinds[FFilter])) and
@@ -410,10 +435,10 @@ end;
 
 function TOfficeHome.AddRow(const FileName: string; Left, Top, Wide: Double): Boolean;
 var
-  Part: TUiPart;
+  Part, Row: TUiPart;
   Found: TSearchRec;
   Room: Double;
-  Ink: TColor;
+  Size: string;
 begin
   Result := True;
   Part := AddPart(upCustom, Left, Top, Wide, RowHeight, ExtractFileName(FileName));
@@ -421,6 +446,7 @@ begin
   Part.Hint := FileName;
   Part.OnClick := RowClick;
   Part.OnDraw := DrawRow;
+  Row := Part;
   Room := Wide - SizeWidth - DateWidth - ButtonsWidth - 16;
   AddText(Left + 16 + Room * 0.55, Top + 13, Room * 0.45 - 12, FolderText(FileName), 12,
     UiSecondary);
@@ -431,26 +457,32 @@ begin
   else if FindFirst(FileName, faAnyFile, Found) = 0 then
   begin
     AddText(Left + 16 + Room, Top + 13, DateWidth, DateText(Found.TimeStamp), 12, UiSecondary);
-    AddText(Left + 16 + Room + DateWidth, Top + 13, SizeWidth, SizeText(Found.Size), 12,
-      UiSecondary);
+    { Numbers end below each other. }
+    Size := SizeText(Found.Size);
+    AddText(Left + 16 + Room + DateWidth + SizeWidth - WidthOf(Size, 12), Top + 13,
+      WidthOf(Size, 12) + 2, Size, 12, UiSecondary);
     FindClose(Found);
   end
   else
     AddText(Left + 16 + Room, Top + 13, DateWidth, '찾을 수 없음', 12, UiSecondary);
-  Ink := UiTertiary;
-  if FStarred.IndexOf(FileName) >= 0 then
-    Ink := UiAccent;
-  Part := AddPart(upIcon, Left + Wide - ButtonsWidth, Top + 8, 28, 28);
+  Part := AddPart(upIcon, Left + Wide - ButtonsWidth + 4, Top + 8, 28, 28);
   Part.Icon := 'Star';
-  Part.Color := Ink;
+  Part.Color := UiSecondary;
   Part.Hint := '즐겨찾기에 추가';
-  if Ink = UiAccent then
+  Part.Host := Row;
+  if FStarred.IndexOf(FileName) >= 0 then
+  begin
+    Part.Icon := 'StarOn';
+    Part.Color := UiAccent;
     Part.Hint := '즐겨찾기에서 제거';
+    Part.Checked := True;
+  end;
   Part.Data := FileName;
   Part.OnClick := StarClick;
-  Part := AddPart(upIcon, Left + Wide - ButtonsWidth + 32, Top + 8, 28, 28);
+  Part := AddPart(upIcon, Left + Wide - ButtonsWidth + 34, Top + 8, 28, 28);
   Part.Icon := 'Close';
-  Part.Color := UiTertiary;
+  Part.Host := Row;
+  Part.Color := UiSecondary;
   Part.Hint := '목록에서 제거';
   Part.Data := FileName;
   Part.OnClick := RemoveClick;
@@ -461,8 +493,8 @@ procedure TOfficeHome.DrawFixed(ACanvas: TVectorCanvas);
 begin
   DrawBox(ACanvas, 0, 0, SideWidth, Height, 0, UiSubtle);
   DrawBox(ACanvas, SideWidth - 1, 0, 1, Height, 0, UiBorder);
-  DrawAppMark(ACanvas, 20, 22, 28);
-  DrawLabel(ACanvas, 58, 36, FTitle, 17, UiText, True);
+  DrawAppMark(ACanvas, 20, 32, 24);
+  DrawLabel(ACanvas, 52, 44, FTitle, 13, UiText, True);
 end;
 
 procedure TOfficeHome.SetHasAgent(Value: Boolean);
@@ -491,10 +523,12 @@ begin
     Ink := UiAccentDark;
     DrawBox(ACanvas, Part.X, Part.Y, Part.Width, Part.Height, 8, UiAccentSoft);
   end
+  else if Part.IsPressed then
+    DrawBox(ACanvas, Part.X, Part.Y, Part.Width, Part.Height, 8, UiBorder)
   else if Part.IsHot then
     DrawBox(ACanvas, Part.X, Part.Y, Part.Width, Part.Height, 8, UiHoverStrong);
   DrawIcon(ACanvas, Part.Icon, Part.X + 10, Middle - 10, Ink);
-  DrawLabel(ACanvas, Part.X + 40, Middle, Part.Caption, 14, Ink, Part.Checked);
+  DrawLabel(ACanvas, Part.X + 40, Middle, Part.Caption, 13, Ink, Part.Checked);
   DrawLabel(ACanvas, Part.X + Part.Width - 12 - WidthOf(Part.Data, 12), Middle, Part.Data, 12,
     UiSecondary);
 end;
@@ -504,7 +538,9 @@ var
   Fill: TColor;
 begin
   Fill := UiSurface;
-  if Part.IsHot then
+  if Part.IsPressed then
+    Fill := UiHoverStrong
+  else if Part.IsHot then
     Fill := UiHover;
   DrawBox(ACanvas, Part.X, Part.Y, Part.Width, Part.Height, 8, Fill, UiBorder);
   DrawFileIcon(ACanvas, Part.Data, Part.X + 12, Part.Y + 10, 20);
@@ -516,11 +552,13 @@ var
   Room: Double;
 begin
   Room := (Part.Width - SizeWidth - DateWidth - ButtonsWidth - 16) * 0.55;
-  if Part.IsHot then
+  if Part.IsPressed then
+    DrawBox(ACanvas, Part.X + 1, Part.Y + 1, Part.Width - 2, Part.Height - 2, 6, UiHoverStrong)
+  else if Part.IsUnder then
     DrawBox(ACanvas, Part.X + 1, Part.Y + 1, Part.Width - 2, Part.Height - 2, 6, UiHover);
   DrawBox(ACanvas, Part.X + 1, Part.Y, Part.Width - 2, 1, 0, UiBorderSubtle);
   DrawFileIcon(ACanvas, FileKind(Part.Data), Part.X + 14, Part.Y + 10, 24);
-  DrawLabel(ACanvas, Part.X + 48, Part.Y + RowHeight / 2, Fit(Part.Caption, Room - 44, 14), 14,
+  DrawLabel(ACanvas, Part.X + 48, Part.Y + RowHeight / 2, Fit(Part.Caption, Room - 44, 13), 13,
     UiText);
 end;
 

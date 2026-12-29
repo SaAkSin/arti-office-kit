@@ -483,16 +483,16 @@ var
   Form: TSignForm;
 begin
   Form := TSignForm(Owner);
-  AddText(20, 18, Width - 40, '서명 그리기', 17, UiText, True);
+  AddText(24, 20, Width - 48, '서명 그리기', 17, UiText, True);
   if FStrokes = nil then
-    AddText(36, Height / 2 - 12, Width - 60, '여기에 마우스로 서명하세요', 13, UiMuted);
-  Part := AddPart(upFilled, Width - 20 - 72, Height - 52, 72, 32, '확인');
+    AddText(40, Height / 2 - 12, Width - 80, '여기에 마우스로 서명하세요', 13, UiMuted);
+  Part := AddPart(upFilled, Width - 24 - 72, Height - 56, 72, 32, '확인');
   Part.Tag := mrOk;
   Part.OnClick := Form.ButtonClick;
-  Part := AddPart(upOutline, Width - 20 - 72 - 80, Height - 52, 72, 32, '취소');
+  Part := AddPart(upOutline, Width - 24 - 72 - 80, Height - 56, 72, 32, '취소');
   Part.Tag := mrCancel;
   Part.OnClick := Form.ButtonClick;
-  Part := AddPart(upOutline, 20, Height - 52, 96, 32, '다시 그리기');
+  Part := AddPart(upOutline, 24, Height - 56, 96, 32, '다시 그리기');
   Part.Tag := mrRetry;
   Part.OnClick := Form.ButtonClick;
 end;
@@ -503,7 +503,7 @@ var
   Line: string;
 begin
   inherited DrawBack(ACanvas);
-  DrawBox(ACanvas, 20, 56, Width - 40, Height - 124, 8, UiSubtle, UiBorderStrong);
+  DrawBox(ACanvas, 24, 56, Width - 48, Height - 128, 8, UiSubtle, UiBorderStrong);
   DrawLines(ACanvas, Format('M44 %dH%d', [Height - 108, Width - 44]), UiBorderStrong, 1);
   for I := 0 to High(FStrokes) do
   begin

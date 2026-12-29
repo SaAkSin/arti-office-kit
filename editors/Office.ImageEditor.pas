@@ -1098,10 +1098,10 @@ var
   I, Left: Integer;
 begin
   if FWindow = nil then Exit;
-  AddText(20, 15, 300, PhotoTitles[FWindow.FTask], 16, UiText, True);
+  AddText(20, 14, 230, PhotoTitles[FWindow.FTask], 17, UiText, True);
   for I := 0 to 1 do
   begin
-    Part := AddPart(upOutline, 260 + I * 104, 11, 96, 30, IfThen(I = 0, '사진 더하기', '폴더 더하기'));
+    Part := AddPart(upOutline, 260 + I * 104, 12, 96, 28, IfThen(I = 0, '사진 더하기', '폴더 더하기'));
     Part.Tag := I;
     Part.OnClick := AddClick;
     Part.Enabled := not FWindow.FList.IsSaving and not FWindow.FList.IsStitching;
@@ -1298,8 +1298,8 @@ begin
     end;
   if Photos = nil then
   begin
-    X := (Width - WidthOf('사진을 두 장 이상 더하면 하나로 이어붙입니다', 15)) / 2;
-    DrawLabel(ACanvas, X, Height / 2, '사진을 두 장 이상 더하면 하나로 이어붙입니다', 15, UiSecondary);
+    X := (Width - WidthOf('사진을 두 장 이상 더하면 하나로 이어붙입니다', 13)) / 2;
+    DrawLabel(ACanvas, X, Height / 2, '사진을 두 장 이상 더하면 하나로 이어붙입니다', 13, UiSecondary);
     Exit;
   end;
   Places := StitchLayout(Widths, Heights, Window.FPlan, W, H);
