@@ -105,17 +105,17 @@ var
   Part: TUiPart;
 begin
   Form := TPromptForm(Owner);
-  AddText(20, 18, Width - 40, Form.Caption, 17, UiText, True);
+  AddText(24, 20, Width - 48, Form.Caption, 17, UiText, True);
   if Form.FMemo <> nil then
-    AddPart(upField, 20, 56, Width - 40, Height - 148)
+    AddPart(upField, 24, 56, Width - 48, Height - 152)
   else
-    AddPart(upField, 20, 56, Width - 40, 32);
+    AddPart(upField, 24, 56, Width - 48, 32);
   if Form.FHint <> '' then
-    AddText(20, Height - 88, Width - 40, Form.FHint, 12, UiSecondary);
-  Part := AddPart(upFilled, Width - 20 - 72, Height - 52, 72, 32, '확인');
+    AddText(24, Height - 92, Width - 48, Form.FHint, 12, UiSecondary);
+  Part := AddPart(upFilled, Width - 24 - 72, Height - 56, 72, 32, '확인');
   Part.Tag := mrOk;
   Part.OnClick := Form.ButtonClick;
-  Part := AddPart(upOutline, Width - 20 - 72 - 80, Height - 52, 72, 32, '취소');
+  Part := AddPart(upOutline, Width - 24 - 72 - 80, Height - 56, 72, 32, '취소');
   Part.Tag := mrCancel;
   Part.OnClick := Form.ButtonClick;
 end;
@@ -128,12 +128,13 @@ begin
   BorderStyle := bsDialog;
   Position := poMainFormCenter;
   ClientWidth := 420;
-  ClientHeight := 184;
+  ClientHeight := 188;
   if AHint = '' then
-    ClientHeight := 160;
+    ClientHeight := 164;
   KeyPreview := True;
   OnKeyDown := FormKeyDown;
   FSurface := TPromptSurface.Create(Self);
+  FSurface.TakesTab := True;
   FSurface.Parent := Self;
   FSurface.Align := alClient;
   FEdit := TEdit.Create(Self);
@@ -142,7 +143,8 @@ begin
   FEdit.AutoSize := False;
   FEdit.ParentFont := False;
   FEdit.Font.Height := -13;
-  FEdit.SetBounds(30, 63, 360, 18);
+  FEdit.SetBounds(34, 63, 352, 18);
+  FEdit.AccessibleName := ATitle;
   FEdit.TextHint := APlaceholder;
   SetFieldText(FEdit, Text);
   FEdit.SelectAll;
@@ -162,7 +164,8 @@ begin
   FMemo.ParentFont := False;
   FMemo.Font.Height := -13;
   FMemo.ScrollBars := ssVertical;
-  FMemo.SetBounds(28, 62, 520 - 56, 360 - 160);
+  FMemo.SetBounds(32, 62, 520 - 64, 360 - 164);
+  FMemo.AccessibleName := ATitle;
   SetFieldText(FMemo, Text);
   ActiveControl := FMemo;
   FSurface.Renew;
@@ -194,7 +197,7 @@ type
   end;
 
 const
-  ValueLeft = 148;
+  ValueLeft = 152;
   ValueRow = 40;
 
 procedure TValuesSurface.Arrange;
@@ -205,24 +208,25 @@ var
   Top: Double;
 begin
   Form := TValuesForm(Owner);
-  AddText(20, 18, Width - 40, Form.Caption, 17, UiText, True);
+  AddText(24, 20, Width - 48, Form.Caption, 17, UiText, True);
   Top := 56;
   for I := 0 to High(Form.FValues) do
   begin
-    AddText(20, Top + 8, ValueLeft - 28, Form.FValues[I].Caption, 13, UiSecondary);
+    AddText(24, Top + 8, ValueLeft - 32, Form.FValues[I].Caption, 13, UiSecondary);
     if Form.FValues[I].Edit <> nil then
-      AddPart(upField, ValueLeft, Top, Width - 20 - ValueLeft, 32)
+      AddPart(upField, ValueLeft, Top, Width - 24 - ValueLeft, 32)
     else if Form.FValues[I].Kind = 'check' then
     begin
-      Part := AddPart(upSwitch, ValueLeft, Top + 2, 46, 28);
+      Part := AddPart(upSwitch, ValueLeft, Top + 2, UiSwitchWidth, 28);
       Part.Checked := Form.FValues[I].Choice = 1;
+      Part.Hint := Form.FValues[I].Caption;
       Part.Data := 'value' + IntToStr(I);
       Part.Tag := I;
       Part.OnClick := Form.CheckClick;
     end
     else
     begin
-      Part := AddPart(upDrop, ValueLeft, Top, Width - 20 - ValueLeft, 32,
+      Part := AddPart(upDrop, ValueLeft, Top, Width - 24 - ValueLeft, 32,
         Form.FValues[I].Names[Form.FValues[I].Choice]);
       Part.Data := 'value' + IntToStr(I);
       Part.Tag := I;
@@ -231,11 +235,11 @@ begin
     Top := Top + ValueRow;
   end;
   if Form.FHint <> '' then
-    AddWrapped(20, Top + 4, Width - 40, Form.FHint, 12, UiSecondary);
-  Part := AddPart(upFilled, Width - 20 - 72, Height - 52, 72, 32, '확인');
+    AddWrapped(24, Top + 4, Width - 48, Form.FHint, 12, UiSecondary);
+  Part := AddPart(upFilled, Width - 24 - 72, Height - 56, 72, 32, '확인');
   Part.Tag := mrOk;
   Part.OnClick := Form.ButtonClick;
-  Part := AddPart(upOutline, Width - 20 - 72 - 80, Height - 52, 72, 32, '취소');
+  Part := AddPart(upOutline, Width - 24 - 72 - 80, Height - 56, 72, 32, '취소');
   Part.Tag := mrCancel;
   Part.OnClick := Form.ButtonClick;
 end;
@@ -256,6 +260,7 @@ begin
   OnKeyDown := FormKeyDown;
   FPopup := TPopupMenu.Create(Self);
   FSurface := TValuesSurface.Create(Self);
+  FSurface.TakesTab := True;
   SetLength(FValues, Length(Fields));
   for I := 0 to High(Fields) do
   begin
@@ -274,7 +279,8 @@ begin
       Edit.Font.Height := -13;
       if FValues[I].Kind = 'secret' then
         Edit.PasswordChar := '*';
-      Edit.SetBounds(ValueLeft + 10, 63 + I * ValueRow, 460 - ValueLeft - 40, 18);
+      Edit.SetBounds(ValueLeft + 10, 63 + I * ValueRow, 460 - ValueLeft - 44, 18);
+      Edit.AccessibleName := FValues[I].Caption;
       FValues[I].Edit := Edit;
     end;
   end;
@@ -282,7 +288,7 @@ begin
   for I := 0 to Min(High(Texts), High(FValues)) do
     Values[I] := Texts[I];
   ClientWidth := 460;
-  ClientHeight := 56 + ValueRow * Length(Fields) + 72 + 36 * Ord(AHint <> '');
+  ClientHeight := 56 + ValueRow * Length(Fields) + 76 + 36 * Ord(AHint <> '');
   FSurface.Parent := Self;
   FSurface.Align := alClient;
   for I := High(FValues) downto 0 do

@@ -29,6 +29,7 @@ type
     procedure TabClick(Sender: TObject);
   protected
     procedure Arrange; override;
+    procedure Loaded; override;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
@@ -53,7 +54,7 @@ type
     { The colors below some signs }
     FColors: TStringList;
     FKind: string;
-    FSaveItem, FSaveAsItem, FUndoItem, FRedoItem, FAutoSaveItem: TMenuItem;
+    FSaveItem, FPrintItem, FUndoItem, FRedoItem, FAutoSaveItem: TMenuItem;
     FListMenu: TMenuItem;
     FListPopup: TPopupMenu;
     { The first tool of the page that there is no room for }
@@ -95,7 +96,7 @@ type
     procedure AddChoice(const Icon: string; Menu: TMenuItem);
     { What a sign shows as its color }
     procedure SetColor(const Icon: string; Color: TColor);
-    procedure SetItems(Save, SaveAs, Undo, Redo, AutoSave: TMenuItem);
+    procedure SetItems(Save, Print, Undo, Redo, AutoSave: TMenuItem);
     { What opens the helper. It stands first for every kind of document while it is visible. }
     property AiItem: TMenuItem read FAiItem write FAiItem;
     { The kind of document in front. Without tools there is only the upper row. }
@@ -154,13 +155,20 @@ uses
 const
 {$ifdef DARWIN}
   { Lower than in the other versions, to be level with the three buttons of the window }
-  TabStripHeight = 34;
+  TabStripHeight = 30;
   TabTop = 2;
 {$else}
   TabStripHeight = 40;
   TabTop = 6;
 {$endif}
   TabHeight = TabStripHeight - TabTop;
+{$ifdef DARWIN}
+  TabMiddle = 15;
+  TabGlow = 24;
+{$else}
+  TabMiddle = TabTop + TabHeight div 2;
+  TabGlow = 28;
+{$endif}
   QuickHeight = 39;
   ToolsHeight = 42;
   PageHeight = 73;
@@ -216,7 +224,7 @@ begin
   FKinds := TStringList.Create;
   inherited Create(AOwner);
   FListPopup := TPopupMenu.Create(Self);
-  Background := TColor($EBEBEB);
+  Background := UiStrip;
   DragsWindow := True;
   Height := TabStripHeight;
 end;
@@ -226,6 +234,13 @@ begin
   FTitles.Free;
   FKinds.Free;
   inherited Destroy;
+end;
+
+{ A form made on another system has the height of that one. The tabs would not reach the row below. }
+procedure TTabStrip.Loaded;
+begin
+  inherited Loaded;
+  Height := TabStripHeight;
 end;
 
 procedure TTabStrip.SetTabs(Titles, Kinds: TStrings; Modified: TBits; Active: Integer);
@@ -248,7 +263,7 @@ const
 var
   Left, TabWidth, Room: Double;
   I: Integer;
-  Part: TUiPart;
+  Part, Tab: TUiPart;
 begin
   Left := 8;
 {$ifdef DARWIN}
@@ -289,7 +304,10 @@ begin
     Part.Checked := FTitles.Objects[I] <> nil;
     Part.OnClick := TabClick;
     Part.OnDraw := DrawTab;
-    Part := AddPart(upIcon, Left + TabWidth - 26, TabTop + TabHeight div 2 - 9, 18, 18);
+    Tab := Part;
+    Part := AddPart(upIcon, Left + TabWidth - 28, TabMiddle - 10, 20, 20);
+    if I <> FActive then
+      Part.Host := Tab;
     Part.Icon := 'Close';
     Part.Color := UiSecondary;
     Part.Hint := '탭 닫기';
@@ -299,14 +317,14 @@ begin
   end;
   if FShown < FTitles.Count then
   begin
-    Part := AddPart(upIcon, Left + 4, TabTop + TabHeight div 2 - 14, 28, 28);
+    Part := AddPart(upIcon, Left + 4, TabMiddle - 14, 28, 28);
     Part.Icon := 'More';
     Part.Color := UiSecondary;
     Part.Hint := '열린 문서 모두 보기';
     Part.OnClick := ListClick;
     Left := Left + 32;
   end;
-  Part := AddPart(upIcon, Left + 6, TabTop + TabHeight div 2 - 14, 28, 28);
+  Part := AddPart(upIcon, Left + 6, TabMiddle - 14, 28, 28);
   Part.Icon := 'Plus';
   Part.Color := UiSecondary;
   Part.Hint := '새로 만들기';
@@ -319,7 +337,7 @@ var
   Middle, Left: Double;
   Ink: TColor;
 begin
-  Middle := Part.Y + TabHeight div 2;
+  Middle := TabMiddle;
   Ink := UiSecondary;
   if Part.Tag = FActive then
   begin
@@ -343,8 +361,8 @@ begin
       Path.Free;
     end;
   end
-  else if Part.IsHot then
-    DrawBox(ACanvas, Part.X + 2, Middle - 14, Part.Width - 4, 28, 8, TColor($FCFCFC))
+  else if Part.IsUnder then
+    DrawBox(ACanvas, Part.X + 2, Middle - TabGlow div 2, Part.Width - 4, TabGlow, 6, UiCanvas)
   { A line between two tabs that both lie behind }
   else if (Part.Tag + 1 <> FActive) and ((Part.Tag >= 0) or (FTitles.Count > 0)) then
     DrawBox(ACanvas, Part.X + Part.Width - 1, Middle - 8, 1, 16, 0, TColor($D0CCC9));
@@ -489,10 +507,10 @@ begin
   FTools.Add('');
 end;
 
-procedure TRibbon.SetItems(Save, SaveAs, Undo, Redo, AutoSave: TMenuItem);
+procedure TRibbon.SetItems(Save, Print, Undo, Redo, AutoSave: TMenuItem);
 begin
   FSaveItem := Save;
-  FSaveAsItem := SaveAs;
+  FPrintItem := Print;
   FUndoItem := Undo;
   FRedoItem := Redo;
   FAutoSaveItem := AutoSave;
@@ -503,7 +521,9 @@ begin
   if Value = FToolSet then Exit;
   FToolSet := Value;
   FTools := nil;
-  if FSets.IndexOf(Value) >= 0 then
+  { A kind that has no tools of its own does not have an empty row for them. }
+  if (FSets.IndexOf(Value) >= 0) and ((FPages.IndexOfName(Value) >= 0) or
+    (TStringList(FSets.Objects[FSets.IndexOf(Value)]).Count > 0)) then
     FTools := TStringList(FSets.Objects[FSets.IndexOf(Value)]);
   if Page <> '' then
     Height := QuickHeight + PageHeight + 1
@@ -547,14 +567,15 @@ begin
   Part.Color := UiBorder;
   Left := 12;
   Add(upQuick, 'Save', '', FSaveItem, QuickTop, 30);
-  Shown := '다른 이름으로 저장…';
-  Add(upQuick, '', Shown, FSaveAsItem, QuickTop, Ceil(WidthOf(Shown, 13)) + 18);
   Add(upQuick, 'Undo', '', FUndoItem, QuickTop, 30);
   Add(upQuick, 'Redo', '', FRedoItem, QuickTop, 30);
-  Left := Left + 4;
+  { Where a kind does not print there is no gap. }
+  if FPrintItem.Visible and FPrintItem.Enabled then
+    Add(upQuick, 'Print', '', FPrintItem, QuickTop, 30);
+  Left := Left + 6;
   Part := Add(upSwitch, '', '자동 저장', FAutoSaveItem, QuickTop,
-    Ceil(WidthOf('자동 저장', 11)) + 36);
-  Part.Size := 11;
+    Ceil(WidthOf('자동 저장', 12)) + UiSwitchText + 4);
+  Part.Size := 12;
   Part.Color := UiSecondary;
   Part.Hint := '30초마다, 그리고 다른 창으로 넘어갈 때 저장합니다';
   Left := Left + 10;
@@ -569,14 +590,20 @@ begin
         Part.OnDraw := DrawPageTab;
         Left := Left + Part.Width;
       end;
+  if (FTools = nil) and (FAiItem <> nil) and FAiItem.Visible then
+  begin
+    Part := Add(upTool, 'Ai', '', FAiItem, QuickTop, 32);
+    Part.Color := UiAccent;
+    Left := Left + 8;
+  end;
   if (Page <> '') and (FStatus <> '') then
   begin
     { At the right, so that it does not run into the tabs }
-    Shown := Fit(FStatus, Max(0, Width - Left - 28), 11);
-    AddText(Width - 12 - WidthOf(Shown, 11), 13, WidthOf(Shown, 11) + 2, Shown, 11, UiSecondary);
+    Shown := Fit(FStatus, Max(0, Width - Left - 28), 12);
+    AddText(Width - 16 - WidthOf(Shown, 12), 13, WidthOf(Shown, 12) + 2, Shown, 12, UiSecondary);
   end
   else if FStatus <> '' then
-    AddText(Left, 13, Max(0, Width - Left - 12), FStatus, 11, UiSecondary);
+    AddText(Left, 13, Max(0, Width - Left - 12), FStatus, 12, UiSecondary);
   if FTools = nil then Exit;
   if Page <> '' then
   begin
@@ -588,7 +615,7 @@ begin
   for I := 0 to FTools.Count - 1 do
     if FTools[I] = '' then
     begin
-      Part := AddPart(upLine, Left + 8, ToolTop, 1, 28);
+      Part := AddPart(upLine, Left + 8, ToolTop + 4, 1, 20);
       Part.Color := UiBorder;
       Left := Left + 19;
     end
@@ -624,21 +651,19 @@ var
   Part: TUiPart;
   Line: TUiPart;
 begin
-  Result := 16;
-  if Page <> '' then
-    Result := 12;
+  Result := 12;
   if (FAiItem = nil) or not FAiItem.Visible then Exit;
   if Page <> '' then
   begin
     Part := AddPart(upCustom, Result, QuickHeight + 6, 46, 60, 'AI');
     Part.OnDraw := DrawLarge;
-    Line := AddPart(upLine, Result + 52, QuickHeight + 6, 1, 60);
+    Line := AddPart(upLine, Result + 52, QuickHeight + 12, 1, 48);
     Result := Result + 59;
   end
   else
   begin
     Part := AddPart(upTool, Result, QuickHeight + 5, 32, 28);
-    Line := AddPart(upLine, Result + 42, QuickHeight + 5, 1, 28);
+    Line := AddPart(upLine, Result + 42, QuickHeight + 9, 1, 20);
     Result := Result + 53;
   end;
   Line.Color := UiBorder;
@@ -727,7 +752,7 @@ begin
     Item := TMenuItem(Tools.Objects[I]);
     if Name = '' then
     begin
-      Part := AddPart(upLine, Right + 6, RowTops[0], 1, 60);
+      Part := AddPart(upLine, Right + 6, RowTops[0] + 6, 1, 48);
       Part.Color := UiBorder;
       Start := Right + 13;
       Left := Start;
@@ -789,7 +814,7 @@ begin
   end;
   if FMoreFrom < Tools.Count then
   begin
-    AddPart(upLine, Right + 6, RowTops[0], 1, 60).Color := UiBorder;
+    AddPart(upLine, Right + 6, RowTops[0] + 6, 1, 48).Color := UiBorder;
     Part := AddPart(upTool, Right + 11, RowTops[0], 28, 60);
     Part.Icon := 'More';
     Part.Hint := '도구 더 보기';
@@ -849,11 +874,11 @@ begin
   if Part.Checked then
   begin
     Ink := UiAccentDark;
-    DrawBox(ACanvas, Part.X + 10, QuickHeight - 5, Part.Width - 20, 2, 1, UiAccent);
+    DrawBox(ACanvas, Part.X + 12, QuickHeight - 3, Part.Width - 24, 2, 1, UiAccent);
   end
   else if Part.IsHot then
-    DrawBox(ACanvas, Part.X + 2, 7, Part.Width - 4, 26, 5, UiHover);
-  DrawLabel(ACanvas, Part.X + 12, 20, Part.Caption, 13, Ink, Part.Checked);
+    DrawBox(ACanvas, Part.X + 2, 7, Part.Width - 4, 28, 6, UiHover);
+  DrawLabel(ACanvas, Part.X + 12, 21, Part.Caption, 13, Ink, Part.Checked);
 end;
 
 procedure TRibbon.DrawLarge(ACanvas: TVectorCanvas; Part: TUiPart);
@@ -865,10 +890,12 @@ begin
   if Part.IsChecked then
   begin
     Ink := UiAccentDark;
-    DrawBox(ACanvas, Part.X, Part.Y, Part.Width, Part.Height, 5, UiAccentSoft);
+    DrawBox(ACanvas, Part.X, Part.Y, Part.Width, Part.Height, 6, UiAccentSoft);
   end
+  else if Part.IsPressed then
+    DrawBox(ACanvas, Part.X, Part.Y, Part.Width, Part.Height, 6, UiHoverStrong)
   else if Part.IsHot then
-    DrawBox(ACanvas, Part.X, Part.Y, Part.Width, Part.Height, 5, UiHover);
+    DrawBox(ACanvas, Part.X, Part.Y, Part.Width, Part.Height, 6, UiHover);
   if not Part.IsEnabled then
     Ink := MixColor(UiSurface, Ink, 0.4);
   { A little larger than the others }
@@ -900,8 +927,10 @@ var
   Ink: TColor;
 begin
   Ink := UiText;
-  if Part.IsHot then
-    DrawBox(ACanvas, Part.X, Part.Y, Part.Width, Part.Height, 5, UiHover);
+  if Part.IsPressed then
+    DrawBox(ACanvas, Part.X, Part.Y, Part.Width, Part.Height, 6, UiHoverStrong)
+  else if Part.IsHot then
+    DrawBox(ACanvas, Part.X, Part.Y, Part.Width, Part.Height, 6, UiHover);
   if not Part.IsEnabled then
     Ink := MixColor(UiSurface, Ink, 0.4);
   if FColors.IndexOfName(Part.Icon) >= 0 then
@@ -1106,10 +1135,10 @@ begin
   if Part.Tag = FActive then
   begin
     Ink := UiAccentDark;
-    DrawBox(ACanvas, Part.X, Part.Y, Part.Width, Part.Height, 4, UiAccentSoft);
+    DrawBox(ACanvas, Part.X, Part.Y, Part.Width, Part.Height, 6, UiAccentSoft);
   end
   else if Part.IsHot then
-    DrawBox(ACanvas, Part.X, Part.Y, Part.Width, Part.Height, 4, UiHover);
+    DrawBox(ACanvas, Part.X, Part.Y, Part.Width, Part.Height, 6, UiHover);
   DrawLabel(ACanvas, Part.X + 12, Part.Y + 12, Fit(Part.Caption, Part.Width - 24 -
     24 * Ord(Part.Tag = FActive), 13), 13, Ink);
 end;

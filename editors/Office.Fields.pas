@@ -207,7 +207,7 @@ begin
   Kind := upOutline;
   if IsMain then
     Kind := upFilled;
-  Result := AddPart(Kind, FLeft + Column * (FWide + 6) / Columns, FY, (FWide + 6) / Columns - 6, 30,
+  Result := AddPart(Kind, FLeft + Column * (FWide + 6) / Columns, FY, (FWide + 6) / Columns - 6, 28,
     Caption);
   Result.Data := Name;
   Result.Tag := Tag;
@@ -216,7 +216,7 @@ end;
 
 procedure TFieldPanel.EndRow;
 begin
-  FY := FY + 42;
+  FY := FY + 40;
 end;
 
 procedure TFieldPanel.AddCheck(const Name, Caption: string; IsOn: Boolean; const Hint: string);
@@ -229,7 +229,8 @@ begin
   Part.OnClick := ButtonClick;
   FY := FY + 30;
   if Hint <> '' then
-    FY := AddWrapped(FLeft + 34, FY - 2, FWide - 36, Hint, 11, UiSecondary) + 10;
+    FY := AddWrapped(FLeft + 2 + UiSwitchText, FY - 2, FWide - 4 - UiSwitchText, Hint, 11,
+      UiSecondary) + 10;
 end;
 
 procedure TFieldPanel.AddList(const Name, Caption: string; const Names: TStringArray;
@@ -238,7 +239,7 @@ var
   Part: TUiPart;
 begin
   AddLabel(Caption);
-  Part := AddPart(upDrop, FLeft, FY, FWide, 30, Names[Index]);
+  Part := AddPart(upDrop, FLeft, FY, FWide, 28, Names[Index]);
   Part.Data := Name;
   { The names are made anew when the list opens. }
   Part.Hint := '';
@@ -247,7 +248,7 @@ begin
   Part.OnClick := ListClick;
   SetLength(FNames, Length(FNames) + 1);
   FNames[High(FNames)] := Name + '=' + string.Join('|', Names);
-  FY := FY + 42;
+  FY := FY + 40;
 end;
 
 procedure TFieldPanel.ListClick(Sender: TObject);
@@ -422,7 +423,7 @@ begin
   Wide := (FWide + 8) / Columns - 8;
   X := FLeft + Column * (Wide + 8);
   AddHeading(X + 2, FY, Caption);
-  AddPart(upField, X, FY + 22, Wide, 30);
+  AddPart(upField, X, FY + 22, Wide, 28);
   Edit := EditOf(Name);
   if Edit = nil then
   begin
@@ -435,17 +436,18 @@ begin
     Edit.Parent := Self;
     Edit.OnExit := EditDone;
     Edit.OnKeyDown := EditKeyDown;
+    Edit.AccessibleName := Caption;
     FEdits.AddObject(Name, Edit);
   end;
   if not (Edit.Visible and Edit.Focused and Edit.Modified) and (Edit.Text <> Value) then
     SetFieldText(Edit, Value);
   Edit.SetBounds(Round(X) + 9, Edit.Top, Round(Wide) - 18, 18);
-  Edit.Tag := Round(FY) + 28;
+  Edit.Tag := Round(FY) + 27;
 end;
 
 procedure TFieldPanel.EndEdits;
 begin
-  FY := FY + 64;
+  FY := FY + 62;
 end;
 
 procedure TFieldPanel.AddMemo(const Name, Value: string; Tall: Integer);

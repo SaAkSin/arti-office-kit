@@ -16,7 +16,7 @@ for test in OfficeTests MarkdownTests MarkdownEditTests MarkdownViewTests Drawio
   DiagramViewTests SheetTests SheetViewTests WordTests WordViewTests OdtTests SlideTests \
   SlideViewTests HwpTests HwpViewTests EpubTests EpubViewTests PdfTests PdfViewTests ViewTests \
   BoardTests BoardViewTests ImageTests ImageViewTests HtmlTests HtmlViewTests \
-  AiTests AiSkillTests AiJobTests EditorTests PaletteTests; do
+  AiTests AiSkillTests AiJobTests UiTests EditorTests PaletteTests; do
   compile -dVCL_HEADLESS -gl -Cr -Co "-Fu$HERE/src" "-Fu$HERE/editors" -Fusrc/ide \
     "-Fu$CEF4DELPHI/src" "-Fi$CEF4DELPHI/src" \
     "-FU$OUT/units" "-FE$OUT" "$HERE/tests/$test.dpr"
@@ -52,5 +52,6 @@ done
 "$OUT/AiSkillTests"
 "$OUT/AiJobTests"
 "$OUT/ViewTests"
+"$OUT/UiTests"
 "$OUT/EditorTests"
 "$OUT/PaletteTests" "$HERE"

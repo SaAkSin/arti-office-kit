@@ -53,6 +53,7 @@ type
     class function Masks: string; override;
     procedure ShowPage(APage: TDocumentPage); override;
     function ToolSet: string; override;
+    function Space: TRect; override;
   end;
 
   { Plain texts as a component. See TOfficeEditor. }
@@ -109,13 +110,13 @@ end;
 procedure TTextCard.AdjustClientRect(var Rect: TRect);
 begin
   inherited AdjustClientRect(Rect);
-  InflateRect(Rect, -9, -9);
+  InflateRect(Rect, -1, -1);
 end;
 
 procedure TTextCard.DrawBack(ACanvas: TVectorCanvas);
 begin
-  DrawBox(ACanvas, 0, 0, Width, Height, 0, UiCanvas);
-  DrawBox(ACanvas, 0, 0, Width, Height, 10, UiSurface, UiBorder);
+  { The numbers of the lines stand at the edge, so that it has no round corners. }
+  DrawBox(ACanvas, 0, 0, Width, Height, 0, UiSurface, UiBorder);
 end;
 
 { TTextPage }
@@ -230,6 +231,12 @@ begin
   Result := '';
   if (Host.Ribbon.AiItem <> nil) and Host.Ribbon.AiItem.Visible then
     Result := 'text';
+end;
+
+{ The text takes the whole window. }
+function TTextCommands.Space: TRect;
+begin
+  Result := Rect(0, 0, 0, 0);
 end;
 
 { TOfficeText }

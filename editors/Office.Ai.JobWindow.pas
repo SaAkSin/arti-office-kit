@@ -30,6 +30,7 @@ type
     procedure StartClick(Sender: TObject);
     procedure StopClick(Sender: TObject);
   protected
+    function DoShortCut(Key: Word; Shift: TShiftState): Boolean; override;
     { Every request of a job goes to the same provider. Another one is a decision of the user. }
     function MakeTurn(Owner: TComponent; Request: TAiRequest): TAiTurn;
     procedure SetJob(AJob: TAiJob);
@@ -177,13 +178,13 @@ begin
     Y := AddWrapped(24, Y, Width - 48, Line, 13, UiText) + 6;
     if (Job.State = jsStopped) and (Job.Failure <> '') then
       Y := AddWrapped(24, Y, Width - 48, FailureText(Form.FProvider, Job.FailureKind,
-        Job.ResetsAt, Job.Failure), 13, TColor($3834D1)) + 6;
+        Job.ResetsAt, Job.Failure), 13, UiDanger) + 6;
     if Job.State = jsRunning then
       Y := AddWrapped(24, Y, Width - 48, '이 창을 열어 둔 채로 다른 일을 해도 됩니다. 멈춰도 지금까지 ' +
         '받은 것은 남습니다.', 12, UiSecondary) + 6;
   end;
   if Form.FProblem <> '' then
-    Y := AddWrapped(24, Y, Width - 48, Form.FProblem, 13, TColor($3834D1)) + 6;
+    Y := AddWrapped(24, Y, Width - 48, Form.FProblem, 13, UiDanger) + 6;
   Y := Y + 12;
   Right := Width - 24;
   case Job.State of
@@ -234,6 +235,19 @@ begin
   ClientHeight := 200;
   FSurface.Parent := Self;
   FSurface.Align := alClient;
+end;
+
+{ The menu of the main window would close the document behind. }
+function TJobForm.DoShortCut(Key: Word; Shift: TShiftState): Boolean;
+begin
+  { The command key of a Mac is ssMeta. }
+  Shift := Shift * [ssShift, ssAlt, ssCtrl, ssMeta];
+  if ((Shift = [ssCtrl]) or (Shift = [ssMeta])) and (Key = Ord('W')) then
+  begin
+    Close;
+    Exit(True);
+  end;
+  Result := inherited DoShortCut(Key, Shift);
 end;
 
 destructor TJobForm.Destroy;

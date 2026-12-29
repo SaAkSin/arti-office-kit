@@ -749,7 +749,7 @@ begin
   FRibbon := TRibbon.Create(Self);
   FRibbon.Parent := Self;
   FRibbon.Align := alTop;
-  FRibbon.SetItems(FSaveItem, FSaveAsItem, FUndoItem, FRedoItem, FAutoSaveItem);
+  FRibbon.SetItems(FSaveItem, FPrintItem, FUndoItem, FRedoItem, FAutoSaveItem);
 
   FSheetBar := TSheetBar.Create(Self);
   FSheetBar.Parent := Self;

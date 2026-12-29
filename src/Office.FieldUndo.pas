@@ -72,9 +72,16 @@ begin
 end;
 {$endif}
 
+type
+  TFontField = class(TCustomEdit);
+
 procedure SetFieldText(Field: TCustomEdit; const Text: string);
 begin
   Field.Text := Text;
+  { On the Mac an empty field of several lines forgets its font, and what is typed next would be in
+    another one. }
+  if Text = '' then
+    TFontField(Field).FontChanged;
   if Field.Focused then
     ForgetSteps
   else

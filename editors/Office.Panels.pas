@@ -184,7 +184,7 @@ begin
     Edge;
   Part := AddText(PanelGap + 16, 10, 200, FTitle, 13, UiText, True);
   Part.Fixed := True;
-  Part := AddPart(upIcon, Width - 32, 8, 24, 24);
+  Part := AddPart(upIcon, Width - 34, 6, 28, 28);
   Part.Icon := 'Close';
   Part.Color := UiSecondary;
   Part.Hint := '닫기';
@@ -488,7 +488,7 @@ end;
 
 procedure THeadingPanel.Arrange;
 begin
-  AddText(16, 12, Width - 40, Heading, 12, UiMuted, True);
+  AddText(16, 12, Width - 40, Heading, 12, UiSecondary, True);
   FTop := 36;
   if not ListHeadings then Exit;
   if FTop = 36 then
@@ -507,7 +507,7 @@ var
   Left: Double;
 begin
   if Part.IsHot then
-    DrawBox(ACanvas, Part.X, Part.Y, Part.Width, Part.Height, 4, UiHover);
+    DrawBox(ACanvas, Part.X, Part.Y, Part.Width, Part.Height, 6, UiHover);
   Left := Part.X + 10 + 12 * (Part.Size - 1);
   DrawLabel(ACanvas, Left, Part.Y + 13, Fit(Part.Caption, Part.X + Part.Width - 8 - Left, 13), 13,
     UiText);
@@ -528,17 +528,20 @@ constructor TFindBar.Create(AOwner: TComponent);
     Result.Parent := Self;
     Result.BorderStyle := bsNone;
     Result.TextHint := Hint;
-    Result.SetBounds(Left, 13, 190, 18);
-    Result.Font.Size := 10;
+    Result.AccessibleName := Hint;
+    Result.AutoSize := False;
+    Result.ParentFont := False;
+    Result.Font.Height := -13;
+    Result.SetBounds(Left, 13, 182, 18);
     Result.OnKeyDown := EditKeyDown;
   end;
 
 begin
   inherited Create(AOwner);
-  Background := UiCanvas;
+  Background := UiSurface;
   FHasCase := True;
-  Height := 50;
-  FFind := NewEdit(14, '찾기');
+  Height := 45;
+  FFind := NewEdit(22, '찾기');
   FFind.OnChange := EditChange;
   FReplace := NewEdit(332, '바꿀 말');
 end;
@@ -549,7 +552,7 @@ var
 
   procedure Field(X: Double);
   begin
-    AddPart(upFrame, X, 6, 206, 30).Color := UiBorderStrong;
+    AddPart(upField, X, 8, 200, 28);
   end;
 
   function Button(Kind: TUiPartKind; const Icon, Caption, Hint: string; Click: TNotifyEvent;
@@ -557,10 +560,10 @@ var
   var
     Wide: Double;
   begin
-    Wide := 30;
+    Wide := 28;
     if Caption <> '' then
       Wide := Ceil(WidthOf(Caption, 13)) + 20;
-    Result := AddPart(Kind, Left, 7, Wide, 28, Caption);
+    Result := AddPart(Kind, Left, 8, Wide, 28, Caption);
     Result.Icon := Icon;
     Result.Hint := Hint;
     Result.Tag := Tag;
@@ -571,31 +574,43 @@ var
 begin
   { The fields are made after the surface. }
   if FReplace = nil then Exit;
-  Field(6);
-  Left := 218;
+  AddPart(upLine, 0, Height - 1, Width, 1).Color := UiBorder;
+  Field(12);
+  Left := 220;
   Button(upQuick, '', '이전', '이전 찾기 (Shift+Return)', FindClick, 1);
   Button(upQuick, '', '다음', '다음 찾기 (Return)', FindClick, 0);
   FReplace.Visible := not FOnlyFinds;
   if not FOnlyFinds then
   begin
-    FReplace.Left := Round(Left) + 14;
-    Field(Left + 6);
-    Left := Left + 218;
+    FReplace.Left := Round(Left) + 18;
+    Field(Left + 8);
+    Left := Left + 216;
     Button(upQuick, '', '바꾸기', '', ReplaceClick, 0);
     Button(upQuick, '', '모두 바꾸기', '', ReplaceClick, 1);
   end;
   if FHasCase then
     Button(upQuick, '', 'Aa', '대소문자 구분', CaseClick, 0).Checked := FMatchCase;
-  AddText(Left + 6, 13, Max(0, Width - Left - 50), FStatus, 12, UiMuted);
-  Left := Width - 36;
+  AddText(Left + 6, 14, Max(0, Width - Left - 54), FStatus, 12, UiSecondary);
+  Left := Width - 40;
   Button(upIcon, 'Close', '', '닫기', CloseClick, 0);
 end;
+
+type
+  TStage = class(TWinControl);
 
 procedure TFindBar.Open(AView: TWinControl);
 var
   Text: string;
+  Space: TPadding;
 begin
   FView := AView;
+  { At the edges of the stage, below the tools, with a gap above the document }
+  if Parent <> nil then
+  begin
+    Space := TStage(Parent).Padding;
+    Margins.SetBounds(-Space.Left, -Space.Top, -Space.Right, Space.Top);
+    AlignWithMargins := True;
+  end;
   Visible := True;
   FStatus := '';
   Text := SelectedText;

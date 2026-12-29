@@ -1228,7 +1228,7 @@ var
 
 begin
   { Each kind of document has menus of its own, and some of them have the same keys. }
-  FTopicMenu.Visible := (APage = nil) or (APage is TMindMapPage);
+  FTopicMenu.Visible := APage is TMindMapPage;
   FMapMenu.Visible := FTopicMenu.Visible;
   for I := 0 to FItems.Count - 1 do
   begin
