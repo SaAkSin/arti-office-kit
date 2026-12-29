@@ -312,7 +312,7 @@ begin
   Left := SideWidth + Max(32, Floor((Width - SideWidth - Wide) / 2));
   Top := 32;
   AddText(Left, Top, Wide - 128, FAsk, 22, UiText, True);
-  Part := AddPart(upFilled, Left + Wide - 112, Top - 2, 112, 32, '파일 열기');
+  Part := AddPart(upFilled, Left + Wide - 112, Top, 112, 32, '파일 열기');
   Part.Icon := 'Folder';
   Part.Bold := True;
   Part.OnClick := OpenClick;

@@ -1460,14 +1460,30 @@ end;
 procedure DrawAppMark(Canvas: TVectorCanvas; X, Y, Size: Double);
 var
   OldX, OldY, OldScale: Double;
+  Roof: TVectorPath;
 begin
   OldX := Canvas.OffsetX;
   OldY := Canvas.OffsetY;
   OldScale := Canvas.Scale;
-  MoveTo(Canvas, X, Y, Size / 1024);
-  DrawBox(Canvas, 0, 0, 1024, 1024, 230, UiAccent);
-  DrawBox(Canvas, 397, 274, 476, 476, 152, clNone, TColor($20B0FF), 112);
-  DrawBox(Canvas, 151, 264, 496, 496, 248, clNone, clWhite, 112);
+  { studio/brand/app-icon-small.svg of arti-office }
+  MoveTo(Canvas, X, Y, Size / 26);
+  DrawBox(Canvas, 0, 0, 26, 26, 5.85, UiAccent);
+  Roof := TVectorPath.Create;
+  try
+    Roof.MoveTo(13, 4);
+    Roof.LineTo(22, 9);
+    Roof.LineTo(4, 9);
+    Roof.Close;
+    Canvas.FillColor := clWhite;
+    Canvas.StrokeColor := clNone;
+    Canvas.DrawPath(Roof);
+  finally
+    Roof.Free;
+  end;
+  DrawBox(Canvas, 4, 11, 3, 7, 0, clWhite);
+  DrawBox(Canvas, 19, 11, 3, 7, 0, clWhite);
+  DrawBox(Canvas, 9, 11, 8, 7, 0, TColor($20B0FF));
+  DrawBox(Canvas, 4, 20, 18, 2, 0, clWhite);
   Canvas.OffsetX := OldX;
   Canvas.OffsetY := OldY;
   Canvas.Scale := OldScale;
@@ -1658,13 +1674,17 @@ begin
   end;
   ClearParts;
   Arrange;
+  { What the tip was about may be gone. }
+  Hint := '';
   FScroll := EnsureRange(FScroll, 0, Max(0, FContentHeight - Height));
   for I := FParts.Count - 1 downto 0 do
     if Parts[I].CanClick and Parts[I].Contains(FMouseX, FMouseY) then
     begin
       FHot := Parts[I];
+      Hint := FHot.Hint;
       Break;
     end;
+  ShowHint := Hint <> '';
   Invalidate;
 end;
 

@@ -30,6 +30,7 @@ type
     procedure StartClick(Sender: TObject);
     procedure StopClick(Sender: TObject);
   protected
+    function DoShortCut(Key: Word; Shift: TShiftState): Boolean; override;
     { Every request of a job goes to the same provider. Another one is a decision of the user. }
     function MakeTurn(Owner: TComponent; Request: TAiRequest): TAiTurn;
     procedure SetJob(AJob: TAiJob);
@@ -234,6 +235,17 @@ begin
   ClientHeight := 200;
   FSurface.Parent := Self;
   FSurface.Align := alClient;
+end;
+
+{ The menu of the main window would close the document behind. }
+function TJobForm.DoShortCut(Key: Word; Shift: TShiftState): Boolean;
+begin
+  if (Shift * [ssShift, ssAlt, ssCtrl] = [ssCtrl]) and (Key = Ord('W')) then
+  begin
+    Close;
+    Exit(True);
+  end;
+  Result := inherited DoShortCut(Key, Shift);
 end;
 
 destructor TJobForm.Destroy;

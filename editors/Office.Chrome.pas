@@ -29,6 +29,7 @@ type
     procedure TabClick(Sender: TObject);
   protected
     procedure Arrange; override;
+    procedure Loaded; override;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
@@ -154,13 +155,20 @@ uses
 const
 {$ifdef DARWIN}
   { Lower than in the other versions, to be level with the three buttons of the window }
-  TabStripHeight = 34;
+  TabStripHeight = 30;
   TabTop = 2;
 {$else}
   TabStripHeight = 40;
   TabTop = 6;
 {$endif}
   TabHeight = TabStripHeight - TabTop;
+{$ifdef DARWIN}
+  TabMiddle = 15;
+  TabGlow = 24;
+{$else}
+  TabMiddle = TabTop + TabHeight div 2;
+  TabGlow = 28;
+{$endif}
   QuickHeight = 39;
   ToolsHeight = 42;
   PageHeight = 73;
@@ -228,6 +236,13 @@ begin
   inherited Destroy;
 end;
 
+{ A form made on another system has the height of that one. The tabs would not reach the row below. }
+procedure TTabStrip.Loaded;
+begin
+  inherited Loaded;
+  Height := TabStripHeight;
+end;
+
 procedure TTabStrip.SetTabs(Titles, Kinds: TStrings; Modified: TBits; Active: Integer);
 var
   I: Integer;
@@ -290,7 +305,7 @@ begin
     Part.OnClick := TabClick;
     Part.OnDraw := DrawTab;
     Tab := Part;
-    Part := AddPart(upIcon, Left + TabWidth - 28, TabTop + TabHeight div 2 - 10, 20, 20);
+    Part := AddPart(upIcon, Left + TabWidth - 28, TabMiddle - 10, 20, 20);
     if I <> FActive then
       Part.Host := Tab;
     Part.Icon := 'Close';
@@ -302,14 +317,14 @@ begin
   end;
   if FShown < FTitles.Count then
   begin
-    Part := AddPart(upIcon, Left + 4, TabTop + TabHeight div 2 - 14, 28, 28);
+    Part := AddPart(upIcon, Left + 4, TabMiddle - 14, 28, 28);
     Part.Icon := 'More';
     Part.Color := UiSecondary;
     Part.Hint := '열린 문서 모두 보기';
     Part.OnClick := ListClick;
     Left := Left + 32;
   end;
-  Part := AddPart(upIcon, Left + 6, TabTop + TabHeight div 2 - 14, 28, 28);
+  Part := AddPart(upIcon, Left + 6, TabMiddle - 14, 28, 28);
   Part.Icon := 'Plus';
   Part.Color := UiSecondary;
   Part.Hint := '새로 만들기';
@@ -322,7 +337,7 @@ var
   Middle, Left: Double;
   Ink: TColor;
 begin
-  Middle := Part.Y + TabHeight div 2;
+  Middle := TabMiddle;
   Ink := UiSecondary;
   if Part.Tag = FActive then
   begin
@@ -347,7 +362,7 @@ begin
     end;
   end
   else if Part.IsUnder then
-    DrawBox(ACanvas, Part.X + 2, Middle - 14, Part.Width - 4, 28, 8, UiCanvas)
+    DrawBox(ACanvas, Part.X + 2, Middle - TabGlow div 2, Part.Width - 4, TabGlow, 6, UiCanvas)
   { A line between two tabs that both lie behind }
   else if (Part.Tag + 1 <> FActive) and ((Part.Tag >= 0) or (FTitles.Count > 0)) then
     DrawBox(ACanvas, Part.X + Part.Width - 1, Middle - 8, 1, 16, 0, TColor($D0CCC9));

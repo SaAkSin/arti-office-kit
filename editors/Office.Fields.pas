@@ -436,6 +436,7 @@ begin
     Edit.Parent := Self;
     Edit.OnExit := EditDone;
     Edit.OnKeyDown := EditKeyDown;
+    Edit.AccessibleName := Caption;
     FEdits.AddObject(Name, Edit);
   end;
   if not (Edit.Visible and Edit.Focused and Edit.Modified) and (Edit.Text <> Value) then

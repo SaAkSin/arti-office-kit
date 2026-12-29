@@ -214,6 +214,7 @@ begin
   FName.BorderStyle := bsNone;
   FName.SetBounds(12, 7, 84, 18);
   FName.Font.Size := 10;
+  FName.AccessibleName := '이름 상자';
   FName.TabStop := False;
   FName.OnKeyDown := NameKeyDown;
   FName.OnExit := NameExit;
@@ -222,6 +223,7 @@ begin
   FText.BorderStyle := bsNone;
   FText.SetBounds(200, 6, 200, 20);
   FText.Font.Size := 10;
+  FText.AccessibleName := '수식 입력줄';
   FText.TabStop := False;
   FText.WordWrap := False;
   FText.WantTabs := True;

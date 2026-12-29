@@ -528,6 +528,7 @@ constructor TFindBar.Create(AOwner: TComponent);
     Result.Parent := Self;
     Result.BorderStyle := bsNone;
     Result.TextHint := Hint;
+    Result.AccessibleName := Hint;
     Result.AutoSize := False;
     Result.ParentFont := False;
     Result.Font.Height := -13;
@@ -594,11 +595,22 @@ begin
   Button(upIcon, 'Close', '', '닫기', CloseClick, 0);
 end;
 
+type
+  TStage = class(TWinControl);
+
 procedure TFindBar.Open(AView: TWinControl);
 var
   Text: string;
+  Space: TPadding;
 begin
   FView := AView;
+  { At the edges of the stage, below the tools, with a gap above the document }
+  if Parent <> nil then
+  begin
+    Space := TStage(Parent).Padding;
+    Margins.SetBounds(-Space.Left, -Space.Top, -Space.Right, Space.Top);
+    AlignWithMargins := True;
+  end;
   Visible := True;
   FStatus := '';
   Text := SelectedText;

@@ -223,7 +223,6 @@ begin
   FView := TOfficeMarkdownView.Create(Self);
   FView.Parent := Self;
   FView.Align := alClient;
-  FView.OutsideColor := UiCanvas;
   FView.Placeholder := '내용을 입력하세요';
   FView.OnChange := StateChanged;
   FView.OnZoom := ViewZoom;

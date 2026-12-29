@@ -144,6 +144,7 @@ begin
   FEdit.ParentFont := False;
   FEdit.Font.Height := -13;
   FEdit.SetBounds(34, 63, 352, 18);
+  FEdit.AccessibleName := ATitle;
   FEdit.TextHint := APlaceholder;
   SetFieldText(FEdit, Text);
   FEdit.SelectAll;
@@ -164,6 +165,7 @@ begin
   FMemo.Font.Height := -13;
   FMemo.ScrollBars := ssVertical;
   FMemo.SetBounds(32, 62, 520 - 64, 360 - 164);
+  FMemo.AccessibleName := ATitle;
   SetFieldText(FMemo, Text);
   ActiveControl := FMemo;
   FSurface.Renew;
@@ -278,6 +280,7 @@ begin
       if FValues[I].Kind = 'secret' then
         Edit.PasswordChar := '*';
       Edit.SetBounds(ValueLeft + 10, 63 + I * ValueRow, 460 - ValueLeft - 44, 18);
+      Edit.AccessibleName := FValues[I].Caption;
       FValues[I].Edit := Edit;
     end;
   end;
