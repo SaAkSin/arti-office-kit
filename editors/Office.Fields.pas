@@ -229,7 +229,8 @@ begin
   Part.OnClick := ButtonClick;
   FY := FY + 30;
   if Hint <> '' then
-    FY := AddWrapped(FLeft + 2 + UiSwitchText, FY - 2, FWide - 4 - UiSwitchText, Hint, 11, UiSecondary) + 10;
+    FY := AddWrapped(FLeft + 2 + UiSwitchText, FY - 2, FWide - 4 - UiSwitchText, Hint, 11,
+      UiSecondary) + 10;
 end;
 
 procedure TFieldPanel.AddList(const Name, Caption: string; const Names: TStringArray;

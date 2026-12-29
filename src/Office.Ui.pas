@@ -2189,7 +2189,8 @@ function TOfficeSurface.StopsOfKeys: TList;
   begin
     if Item is TUiPart then
     begin
-      Result := Types.Point(Round(TUiPart(Item).X), Round(TUiPart(Item).Y + TUiPart(Item).Height / 2));
+      Result := Types.Point(Round(TUiPart(Item).X),
+        Round(TUiPart(Item).Y + TUiPart(Item).Height / 2));
       { A column at the side comes as a whole, before what scrolls. }
       if TUiPart(Item).Fixed then
         Result.Y := Result.Y - 100000

@@ -2860,7 +2860,8 @@ begin
   Tall := Wide * 9 div 16;
   if FView <> nil then
     Tall := Max(8, Round(Wide * FView.SlideHeight / FView.SlideWidth));
-  Result := Bounds(StripMargin + StripNumbers, StripMargin + Index * (Tall + StripGap) - FScrollY, Wide, Tall);
+  Result := Bounds(StripMargin + StripNumbers, StripMargin + Index * (Tall + StripGap) - FScrollY,
+    Wide, Tall);
 end;
 
 function TSlideStrip.SlideAt(Y: Integer): Integer;
