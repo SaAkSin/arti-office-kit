@@ -50,7 +50,7 @@ function RunFaceNet(const Input: TPlanes): TFaceLevels;
 implementation
 
 uses
-  Classes, Math, Office.Drawio.Xml, Office.Image.FaceModel;
+  Classes, Math, {$ifdef ARTI_FPC}ArtiKernels, ArtiMatrix, {$endif}Office.Drawio.Xml, Office.Image.FaceModel;
 
 {$R-}{$Q-}
 
@@ -256,7 +256,8 @@ begin
   end;
 end;
 
-{ The arithmetic }
+{ The arithmetic. The Free Pascal of Arti Studio (ARTI_FPC) brings units that use the vector
+  instructions of the processor, several times as fast as the loops here. }
 
 function TPlanes.Row(Plane, Y: Integer): PSingle;
 begin
@@ -273,6 +274,11 @@ begin
 end;
 
 procedure AddScaled(Dest, A: PSingle; Count: Integer; W: Single);
+{$ifdef ARTI_FPC}
+begin
+  VecMulAdd(Dest, W, A, Dest, Count);
+end;
+{$else}
 var
   Stop: PSingle;
 begin
@@ -293,6 +299,7 @@ begin
     Inc(A);
   end;
 end;
+{$endif}
 
 procedure DropNegative(var P: TPlanes);
 var
@@ -348,24 +355,38 @@ begin
   end;
 end;
 
-function RunPair(const Pair: TPair; const Input: TPlanes): TPlanes;
+{ Every plane of the result is the sum of all planes of the input, each with its own weight. Nearly all
+  of the time goes here. }
+function MixPlanes(const Pair: TPair; const Input: TPlanes): TPlanes;
 var
-  Mixed: TPlanes;
-  Nothing: TSingles;
-  Y, C, I, X, K, W: Integer;
-  Dest, A, B, E, F, Line: PSingle;
+  Y, C, I, X, W: Integer;
+  Dest, A, B, E, F: PSingle;
   WA, WB, WE, WF: Single;
   Weights: PSingle;
+{$ifdef ARTI_FPC}
+  Places: PtrInt;
+{$endif}
 begin
-  if Input.Count <> Pair.Inputs then
-    raise EImageError.Create(ieDamaged, 'the face model cannot be read');
   W := Input.Width;
-  Mixed := NewPlanes(Length(Pair.PointBase), W, Input.Height);
+  Result := NewPlanes(Length(Pair.PointBase), W, Input.Height);
+{$ifdef ARTI_FPC}
+  { On a processor without vector instructions the loop below is faster. }
+  if VectorLevel <> vlPascal then
+  begin
+    Places := PtrInt(W) * Input.Height;
+    for C := 0 to Result.Count - 1 do
+      FillDWord(Result.Row(C, 0)^, Places, PLongWord(@Pair.PointBase[C])^);
+    { The planes are the rows of a matrix. MatMul adds the product to what is there. }
+    MatMul(Result.Count, Places, Pair.Inputs, 1, PSingle(Pair.Point), Pair.Inputs,
+      PSingle(Input.Data), Places, 1, PSingle(Result.Data), Places);
+    Exit;
+  end;
+{$endif}
   for Y := 0 to Input.Height - 1 do
-    for C := 0 to Mixed.Count - 1 do
+    for C := 0 to Result.Count - 1 do
     begin
       Weights := @Pair.Point[C * Pair.Inputs];
-      Dest := Mixed.Row(C, Y);
+      Dest := Result.Row(C, Y);
       for X := 0 to W - 1 do
         Dest[X] := Pair.PointBase[C];
       { Four at a time, so that the row is read and written less often }
@@ -390,6 +411,19 @@ begin
         Inc(I);
       end;
     end;
+end;
+
+function RunPair(const Pair: TPair; const Input: TPlanes): TPlanes;
+var
+  Mixed: TPlanes;
+  Nothing: TSingles;
+  Y, C, X, K, W: Integer;
+  Dest, Line: PSingle;
+begin
+  if Input.Count <> Pair.Inputs then
+    raise EImageError.Create(ieDamaged, 'the face model cannot be read');
+  W := Input.Width;
+  Mixed := MixPlanes(Pair, Input);
   { Outside the picture everything is zero. }
   Result := NewPlanes(Mixed.Count, W, Input.Height);
   SetLength(Nothing, W);
