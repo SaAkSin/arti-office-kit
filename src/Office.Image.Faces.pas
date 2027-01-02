@@ -359,26 +359,29 @@ end;
   of the time goes here. }
 function MixPlanes(const Pair: TPair; const Input: TPlanes): TPlanes;
 var
-{$ifdef ARTI_FPC}
-  C: Integer;
-  Places: PtrInt;
-begin
-  Result := NewPlanes(Length(Pair.PointBase), Input.Width, Input.Height);
-  Places := PtrInt(Input.Width) * Input.Height;
-  for C := 0 to Result.Count - 1 do
-    FillDWord(Result.Row(C, 0)^, Places, PLongWord(@Pair.PointBase[C])^);
-  { The planes are the rows of a matrix. MatMul adds the product to what is there. }
-  MatMul(Result.Count, Places, Pair.Inputs, 1, PSingle(Pair.Point), Pair.Inputs,
-    PSingle(Input.Data), Places, 1, PSingle(Result.Data), Places);
-end;
-{$else}
   Y, C, I, X, W: Integer;
   Dest, A, B, E, F: PSingle;
   WA, WB, WE, WF: Single;
   Weights: PSingle;
+{$ifdef ARTI_FPC}
+  Places: PtrInt;
+{$endif}
 begin
   W := Input.Width;
   Result := NewPlanes(Length(Pair.PointBase), W, Input.Height);
+{$ifdef ARTI_FPC}
+  { On a processor without vector instructions the loop below is faster. }
+  if VectorLevel <> vlPascal then
+  begin
+    Places := PtrInt(W) * Input.Height;
+    for C := 0 to Result.Count - 1 do
+      FillDWord(Result.Row(C, 0)^, Places, PLongWord(@Pair.PointBase[C])^);
+    { The planes are the rows of a matrix. MatMul adds the product to what is there. }
+    MatMul(Result.Count, Places, Pair.Inputs, 1, PSingle(Pair.Point), Pair.Inputs,
+      PSingle(Input.Data), Places, 1, PSingle(Result.Data), Places);
+    Exit;
+  end;
+{$endif}
   for Y := 0 to Input.Height - 1 do
     for C := 0 to Result.Count - 1 do
     begin
@@ -409,7 +412,6 @@ begin
       end;
     end;
 end;
-{$endif}
 
 function RunPair(const Pair: TPair; const Input: TPlanes): TPlanes;
 var
